@@ -9,5 +9,5 @@
     "3d-tiles-renderer": "0.3.39",
     "three": "0.160.0"
   },
-  "devDependencies": { "@capacitor/cli": "^7.4.0", "sharp": "0.33.5" }
+  "devDependencies": { "@capacitor/cli": "^7.4.0", "sharp": "0.33.5", "@gltf-transform/core": "4.1.1", "@gltf-transform/functions": "4.1.1", "@gltf-transform/extensions": "4.1.1", "draco3dgltf": "1.5.7", "meshoptimizer": "0.22.0" }
 }
