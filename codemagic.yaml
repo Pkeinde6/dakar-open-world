@@ -65,3 +65,50 @@ workflows:
         notify:
           success: true
           failure: true
+
+  # La version web (Three.js), emballee par Capacitor. Meme compte Apple, meme identifiant : elle arrive dans la
+  # meme fiche TestFlight, en version 2.0. Lancement : une etiquette `web-ios-…`, ou « Start new build ».
+  jeu-web-ios:
+    name: Jeu web iOS TestFlight
+    instance_type: mac_mini_m2
+    max_build_duration: 45
+    triggering:
+      events:
+        - tag
+      tag_patterns:
+        - pattern: 'web-ios-*'
+          include: true
+    integrations:
+      app_store_connect: Rangu Codemagic
+    environment:
+      node: 22
+      xcode: latest
+      cocoapods: default
+      ios_signing:
+        distribution_type: app_store
+        bundle_identifier: com.rangu.dakarOpenWorld
+    scripts:
+      - name: Bibliotheques et dossier du jeu
+        script: cd mobile && npm install --no-audit --no-fund && node construire.mjs
+      - name: Projet iPhone
+        script: |
+          cd mobile && npx cap add ios && npx cap sync ios
+          P=ios/App/App/Info.plist; B=/usr/libexec/PlistBuddy
+          for k in UISupportedInterfaceOrientations 'UISupportedInterfaceOrientations~ipad'; do
+            $B -c "Delete :$k" $P || true
+            $B -c "Add :$k array" -c "Add :$k:0 string UIInterfaceOrientationLandscapeLeft" -c "Add :$k:1 string UIInterfaceOrientationLandscapeRight" $P
+          done
+          $B -c 'Add :UIRequiresFullScreen bool true' -c 'Add :UIStatusBarHidden bool true' -c 'Add :ITSAppUsesNonExemptEncryption bool false' $P
+          sips -s format png -z 1024 1024 ../godot/icone.png --out ios/App/App/Assets.xcassets/AppIcon.appiconset/AppIcon-512@2x.png
+          sed -i '' "s/CURRENT_PROJECT_VERSION = 1;/CURRENT_PROJECT_VERSION = $BUILD_NUMBER;/; s/MARKETING_VERSION = 1.0;/MARKETING_VERSION = 2.0;/" ios/App/App.xcodeproj/project.pbxproj
+          grep -E 'CURRENT_PROJECT_VERSION|MARKETING_VERSION' ios/App/App.xcodeproj/project.pbxproj
+      - name: Signature et compilation
+        script: |
+          xcode-project use-profiles --project mobile/ios/App/App.xcodeproj
+          xcode-project build-ipa --workspace mobile/ios/App/App.xcworkspace --scheme App
+    artifacts:
+      - build/ios/ipa/*.ipa
+    publishing:
+      app_store_connect:
+        auth: integration
+        submit_to_testflight: false

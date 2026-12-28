@@ -1,0 +1,13 @@
+{
+  "name": "dakar-open-world-mobile",
+  "private": true,
+  "type": "module",
+  "scripts": { "construire": "node construire.mjs" },
+  "dependencies": {
+    "@capacitor/core": "^7.4.0",
+    "@capacitor/ios": "^7.4.0",
+    "3d-tiles-renderer": "0.3.39",
+    "three": "0.160.0"
+  },
+  "devDependencies": { "@capacitor/cli": "^7.4.0" }
+}
