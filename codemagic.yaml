@@ -199,7 +199,7 @@ workflows:
           for k in 0 1 2; do
             # reinstalle : dessins compiles et reglages repartent de zero, comme sur un iPhone neuf
             xcrun simctl uninstall $U com.rangu.dakarOpenWorld; xcrun simctl install $U $A
-            echo "=== LANCEMENT $k"; xcrun simctl launch $U com.rangu.dakarOpenWorld; suivre 24
+            echo "=== LANCEMENT $k"; xcrun simctl launch $U com.rangu.dakarOpenWorld; suivre 28
             for p in $(ps -axo pid,command | grep -E 'WebKit.(WebContent|GPU)' | grep -v grep | awk '{print $1}'); do echo "MAXIMUM $k $(ps -o command= -p $p | grep -oE 'WebContent|GPU' | tail -1) $(footprint $p 2>/dev/null | grep -i peak)"; done
             xcrun simctl terminate $U com.rangu.dakarOpenWorld
           done
