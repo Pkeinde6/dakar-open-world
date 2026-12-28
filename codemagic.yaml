@@ -92,7 +92,12 @@ workflows:
         script: cd mobile && npm install --no-audit --no-fund && node construire.mjs
       - name: Projet iPhone
         script: |
-          cd mobile && npx cap add ios && npx cap sync ios
+          cd mobile && npx cap add ios
+          # Xcode 27 : on vise iOS 15 au lieu d'iOS 14, dans l'application et dans ses bibliotheques
+          sed -i '' "s/^platform :ios.*/platform :ios, '15.0'/" ios/App/Podfile
+          sed -i '' -E 's/IPHONEOS_DEPLOYMENT_TARGET = [0-9.]+;/IPHONEOS_DEPLOYMENT_TARGET = 15.0;/' ios/App/App.xcodeproj/project.pbxproj
+          cat ios/App/Podfile
+          npx cap sync ios
           P=ios/App/App/Info.plist; B=/usr/libexec/PlistBuddy
           for k in UISupportedInterfaceOrientations 'UISupportedInterfaceOrientations~ipad'; do
             $B -c "Delete :$k" $P || true
@@ -105,9 +110,14 @@ workflows:
       - name: Signature et compilation
         script: |
           xcode-project use-profiles --project mobile/ios/App/App.xcodeproj
-          xcode-project build-ipa --workspace mobile/ios/App/App.xcworkspace --scheme App
+          xcode-project build-ipa --workspace mobile/ios/App/App.xcworkspace --scheme App || {
+            echo "=== ERREURS XCODE ==="
+            grep -hE -A3 "error:|fatal|FAILED|failed with" /tmp/xcodebuild_logs/*.log | head -80
+            exit 1
+          }
     artifacts:
       - build/ios/ipa/*.ipa
+      - /tmp/xcodebuild_logs/*.log
     publishing:
       app_store_connect:
         auth: integration
