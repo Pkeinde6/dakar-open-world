@@ -196,12 +196,10 @@ workflows:
               echo "$((SECONDS))s$m | $(tail -1 essai/journal.txt | cut -c1-120)"
             done
           }
-          echo "=== PREMIER LANCEMENT"; xcrun simctl launch $U com.rangu.dakarOpenWorld; suivre 40
-          xcrun simctl io $U screenshot essai/un.png
-          echo "=== DEUXIEME LANCEMENT (mode allege)"; xcrun simctl terminate $U com.rangu.dakarOpenWorld; xcrun simctl launch $U com.rangu.dakarOpenWorld; suivre 30
-          xcrun simctl io $U screenshot essai/deux.png
-          echo "=== PLANTAGES"; for f in $(ls ~/Library/Logs/DiagnosticReports/*.ips 2>/dev/null | head -4); do echo "$f"; grep -aE '"(termination|asi|exception|procName|lastExceptionBacktrace)"' "$f" | cut -c1-500 | head -6; done
-          echo "=== IMPORTANT"; grep -aE 'ERREUR|REJET|PERDU|DEPART|CONSOLE|CLIC' essai/journal.txt | cut -c1-420 | head -40
-          echo "=== JOURNAL"; cut -c1-130 essai/journal.txt | awk '{k=$4 $5 $6 $7 $8} k!=d {print} {d=k}' | head -90
+          for k in 0 1 2; do
+            echo "=== LANCEMENT $k"; xcrun simctl terminate $U com.rangu.dakarOpenWorld > /dev/null 2>&1; xcrun simctl launch $U com.rangu.dakarOpenWorld; suivre $((k ? 22 : 45))
+          done
+          echo "=== PLANTAGES"; python3 mobile/essai-plantage.py || true
+          echo "=== IMPORTANT"; grep -aE 'ERREUR|REJET|PERDU|VARIANTE|CONSOLE|CLIC|FAUTIF|PROGRAMME|UNIFORMES' essai/journal.txt | cut -c1-1100 | head -60
     artifacts:
       - essai/*
