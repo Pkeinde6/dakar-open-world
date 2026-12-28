@@ -1,6 +1,7 @@
 // Seulement pour l'essai dans le simulateur (codemagic.yaml, jeu-web-sim) : dit dans le journal ou en est le jeu, puis lance la ville.
 (() => {
-  const T = performance.now(), toiles = [], creer = document.createElement, dit = (...a) => console.log('ESSAI', Math.round((performance.now() - T) / 100) / 10, ...a);
+  const T = performance.now(), toiles = [], creer = document.createElement, dit = (...a) => { const l = ['ESSAI', Math.round((performance.now() - T) / 100) / 10, ...a].join(' '); fetch('http://127.0.0.1:8123/', { method: 'POST', mode: 'no-cors', body: l }).catch(() => { }); };
+  for (const n of ['error', 'warn']) { const f = console[n]; console[n] = (...a) => { f.apply(console, a); dit('CONSOLE', n, a.map(x => x && x.stack || String(x)).join(' ').slice(0, 300)); }; }
   document.createElement = function (n, ...a) { const e = creer.call(this, n, ...a); if (/^canvas$/i.test(n)) toiles.push(new WeakRef(e)); return e; };
   addEventListener('error', e => dit('ERREUR', e.message, e.filename, e.lineno)); addEventListener('unhandledrejection', e => dit('REJET', String(e.reason && e.reason.stack || e.reason).slice(0, 400)));
   addEventListener('webglcontextlost', () => dit('WEBGL PERDU'), true); dit('DEPART', navigator.userAgent, 'secours', window.DOW_SECOURS, localStorage.getItem('dow-essais'));

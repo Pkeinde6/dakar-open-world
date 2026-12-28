@@ -176,16 +176,24 @@ workflows:
           fi
           echo "appareil $U"; [ -n "$U" ] || { echo 'aucun simulateur'; exit 1; }
           xcrun simctl boot $U && xcrun simctl bootstatus $U > /dev/null
-          xcrun simctl install $U /tmp/dd/Build/Products/Debug-iphonesimulator/App.app
-          xcrun simctl launch --console-pty $U com.rangu.dakarOpenWorld > essai/journal.txt 2>&1 &
-          for i in $(seq 1 45); do
-            sleep 3; m=""
-            for q in WebContent GPU; do for p in $(pgrep -f "com.apple.WebKit.$q"); do m="$m $q:$p=$(footprint $p 2>/dev/null | grep -m1 -oE 'Footprint: [0-9.]+ [KMG]B')"; done; done
-            echo "$((i*3))s$m | $(grep ESSAI essai/journal.txt | tail -1 | cut -c1-110)"
-            [ $((i % 5)) = 0 ] && xcrun simctl io $U screenshot essai/e$i.png > /dev/null 2>&1
-          done
-          echo "=== BRUT"; head -c 1500 essai/journal.txt
-          echo "=== ERREURS"; grep -aE 'ERREUR|REJET|PERDU|DEPART|\[error\]|\[warn\]|terminat|CLIC' essai/journal.txt | cut -c1-420 | head -40
-          echo "=== JOURNAL"; grep -a ESSAI essai/journal.txt | cut -c1-130 | awk '!v[$4 $5 $6 $7]++' | head -60
+          A=/tmp/dd/Build/Products/Debug-iphonesimulator/App.app
+          /usr/libexec/PlistBuddy -c 'Add :NSAppTransportSecurity dict' -c 'Add :NSAppTransportSecurity:NSAllowsArbitraryLoads bool true' $A/Info.plist || true
+          python3 mobile/essai-journal.py essai/journal.txt & sleep 2; touch essai/journal.txt
+          xcrun simctl install $U $A
+          suivre() {
+            for i in $(seq 1 $1); do
+              sleep 2; m=""
+              for p in $(ps -axo pid,command | grep -E 'WebKit.(WebContent|GPU)' | grep -v grep | awk '{print $1}'); do
+                n=$(ps -o command= -p $p | grep -oE 'WebContent|GPU' | tail -1); f=$( (footprint $p || sudo -n footprint $p) 2>/dev/null | grep -m1 -oE 'Footprint: [0-9.]+ [KMG]B' | cut -c12-)
+                m="$m $n=${f:-rss$(($(ps -o rss= -p $p)/1024))Mo}"; done
+              echo "$((SECONDS))s$m | $(tail -1 essai/journal.txt | cut -c1-120)"
+            done
+          }
+          echo "=== PREMIER LANCEMENT"; xcrun simctl launch $U com.rangu.dakarOpenWorld; suivre 40
+          xcrun simctl io $U screenshot essai/un.png
+          echo "=== DEUXIEME LANCEMENT (mode allege)"; xcrun simctl terminate $U com.rangu.dakarOpenWorld; xcrun simctl launch $U com.rangu.dakarOpenWorld; suivre 30
+          xcrun simctl io $U screenshot essai/deux.png
+          echo "=== IMPORTANT"; grep -aE 'ERREUR|REJET|PERDU|DEPART|CONSOLE|CLIC' essai/journal.txt | cut -c1-420 | head -40
+          echo "=== JOURNAL"; cut -c1-130 essai/journal.txt | awk '{k=$4 $5 $6 $7 $8} k!=d {print} {d=k}' | head -90
     artifacts:
       - essai/*
