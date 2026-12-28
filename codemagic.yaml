@@ -94,6 +94,8 @@ workflows:
         script: |
           cd mobile && npx cap add ios
           # Xcode 27 : on vise iOS 15 au lieu d'iOS 14, dans l'application et dans ses bibliotheques
+          sed -i '' "s/deployment_target = '14.0'/deployment_target = '15.0'/" node_modules/@capacitor/ios/*.podspec
+          grep deployment_target node_modules/@capacitor/ios/*.podspec
           sed -i '' "s/^platform :ios.*/platform :ios, '15.0'/" ios/App/Podfile
           sed -i '' -E 's/IPHONEOS_DEPLOYMENT_TARGET = [0-9.]+;/IPHONEOS_DEPLOYMENT_TARGET = 15.0;/' ios/App/App.xcodeproj/project.pbxproj
           cat ios/App/Podfile
