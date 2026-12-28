@@ -1,0 +1,14 @@
+// Fissures : une tuile de 11,7 m, raccordable. R : longues fissures fines, G : zones craquelees, B et A : leur relief.
+export function fissures(THREE) {
+  let s = 77123; const al = () => { s = (s + 0x6d2b79f5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+  const N = 512, feuille = () => { const c = document.createElement('canvas'); c.width = c.height = N; const g = c.getContext('2d'); g.fillStyle = '#000'; g.fillRect(0, 0, N, N); g.lineCap = g.lineJoin = 'round'; return g; };
+  const L = feuille(), C = feuille(), ligne = (g, p, w, v) => { g.lineWidth = w; g.strokeStyle = `rgb(${v},${v},${v})`; for (const ox of [-N, 0, N]) for (const oy of [-N, 0, N]) { g.beginPath(); p.forEach(([x, y], i) => i ? g.lineTo(x + ox, y + oy) : g.moveTo(x + ox, y + oy)); g.stroke(); } };
+  const court = (x, y, a, n, w) => { const p = [[x, y]]; for (let i = 0; i < n; i++) { a += (al() - 0.5) * 0.95; x += Math.cos(a) * 9; y += Math.sin(a) * 9; p.push([x, y]); if (w > 1.5 && al() < 0.1) court(x, y, a + (al() < 0.5 ? 1 : -1) * (0.6 + al() * 0.7), 5 + al() * 9 | 0, w * 0.6); a *= 0.995; } ligne(L, p, w, 255); };
+  for (let i = 0; i < 6; i++) court(al() * N, al() * N, al() * 6.28, 34 + al() * 26 | 0, 1.7 + al() * 0.8); for (let i = 0; i < 9; i++) court(al() * N, al() * N, al() * 6.28, 9 + al() * 12 | 0, 1.1);
+  // craquelures : cellules de Voronoi sur la tuile
+  const n = 26, P = []; for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) P.push([(i + 0.15 + al() * 0.7) / n * N, (j + 0.15 + al() * 0.7) / n * N]);
+  const im = C.getImageData(0, 0, N, N), pas = N / n; for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { let a = 1e9, b = 1e9; const ci = x / pas | 0, cj = y / pas | 0; for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) { const q = P[((cj + j + n) % n) * n + (ci + i + n) % n]; let dx = Math.abs(q[0] - x), dy = Math.abs(q[1] - y); if (dx > N / 2) dx = N - dx; if (dy > N / 2) dy = N - dy; const d = Math.hypot(dx, dy); if (d < a) { b = a; a = d; } else if (d < b) b = d; } im.data[(y * N + x) * 4] = Math.max(0, 255 * (1 - (b - a) / 2.1)); }
+  const l = L.getImageData(0, 0, N, N).data, c = im.data, o = new Uint8Array(N * N * 4), h = (x, y) => { const k = (((y + N) % N) * N + (x + N) % N) * 4; return -l[k] / 255; };
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const k = (y * N + x) * 4; o[k] = l[k]; o[k + 1] = c[k]; o[k + 2] = 127.5 - 110 * (h(x + 1, y) - h(x - 1, y)) * 0.5 * 2; o[k + 3] = 127.5 - 110 * (h(x, y + 1) - h(x, y - 1)); }
+  const t = new THREE.DataTexture(o, N, N, THREE.RGBAFormat); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = 4; t.needsUpdate = true; return t;
+}

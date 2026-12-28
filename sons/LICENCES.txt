@@ -1,0 +1,4 @@
+Sons telecharges sur OpenGameArt le 27 decembre 2026
+loop_0, loop_1_0 a loop_5_0 (.wav) : "racing car engine sound loops", domasx2, CC0 - https://opengameart.org/content/racing-car-engine-sound-loops
+motor_looping_0.mp3 : "motor sound effect", EZduzziteh, CC0 - https://opengameart.org/content/motor-sound-effect
+tires_squal_loop.wav : "car tire squeal skid loop", audible-edge (Tom Haigh), depose par qubodup, CC BY 3.0, A CITER - https://opengameart.org/content/car-tire-squeal-skid-loop

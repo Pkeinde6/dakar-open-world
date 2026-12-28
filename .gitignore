@@ -2,3 +2,5 @@
 node_modules/
 *.log
 cle-google.js
+build/
+mobile/ios/
