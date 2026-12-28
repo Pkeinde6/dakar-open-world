@@ -1,0 +1,11 @@
+// Seulement pour l'essai dans le simulateur (codemagic.yaml, jeu-web-sim) : dit dans le journal ou en est le jeu, puis lance la ville.
+(() => {
+  const T = performance.now(), toiles = [], creer = document.createElement, dit = (...a) => console.log('ESSAI', Math.round((performance.now() - T) / 100) / 10, ...a);
+  document.createElement = function (n, ...a) { const e = creer.call(this, n, ...a); if (/^canvas$/i.test(n)) toiles.push(new WeakRef(e)); return e; };
+  addEventListener('error', e => dit('ERREUR', e.message, e.filename, e.lineno)); addEventListener('unhandledrejection', e => dit('REJET', String(e.reason && e.reason.stack || e.reason).slice(0, 400)));
+  addEventListener('webglcontextlost', () => dit('WEBGL PERDU'), true); dit('DEPART', navigator.userAgent, 'secours', window.DOW_SECOURS, localStorage.getItem('dow-essais'));
+  let ville = 0; setInterval(() => { const n = document.getElementById('loadpct'), t = document.getElementById('loadtxt'); let m = 0, k = 0; for (const r of toiles) { const c = r.deref(); if (c) { m += c.width * c.height * 4 / 1e6; k++; } }
+    dit(n && n.offsetParent ? n.textContent + ' ' + (t ? t.textContent : '') : 'ecran de jeu', 'toiles', k, Math.round(m) + ' Mo');
+    const clic = x => { const b = [...document.querySelectorAll('button,a')].find(e => e.offsetParent && e.innerText.includes(x)); if (b) { b.click(); dit('CLIC', x); } return !!b; };
+    if (!ville && clic('Rouler en ville')) ville = 1; else if (ville === 1 && clic('Commencer')) ville = 2; }, 1000);
+})();
