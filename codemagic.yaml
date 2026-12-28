@@ -192,14 +192,18 @@ workflows:
               sleep 2; m=""
               for p in $(ps -axo pid,command | grep -E 'WebKit.(WebContent|GPU)' | grep -v grep | awk '{print $1}'); do
                 n=$(ps -o command= -p $p | grep -oE 'WebContent|GPU' | tail -1); f=$( (footprint $p || sudo -n footprint $p) 2>/dev/null | grep -m1 -oE 'Footprint: [0-9.]+ [KMG]B' | cut -c12-)
-                m="$m $n=${f:-rss$(($(ps -o rss= -p $p)/1024))Mo}"; done
+                m="$m $n=${f:-?}"; done
               echo "$((SECONDS))s$m | $(tail -1 essai/journal.txt | cut -c1-120)"
             done
           }
           for k in 0 1 2; do
-            echo "=== LANCEMENT $k"; xcrun simctl terminate $U com.rangu.dakarOpenWorld > /dev/null 2>&1; xcrun simctl launch $U com.rangu.dakarOpenWorld; suivre $((k ? 22 : 45))
+            # reinstalle : dessins compiles et reglages repartent de zero, comme sur un iPhone neuf
+            xcrun simctl uninstall $U com.rangu.dakarOpenWorld; xcrun simctl install $U $A
+            echo "=== LANCEMENT $k"; xcrun simctl launch $U com.rangu.dakarOpenWorld; suivre 30
+            for p in $(ps -axo pid,command | grep -E 'WebKit.(WebContent|GPU)' | grep -v grep | awk '{print $1}'); do echo "MAXIMUM $k $(ps -o command= -p $p | grep -oE 'WebContent|GPU' | tail -1) $(footprint $p 2>/dev/null | grep -i peak)"; done
+            xcrun simctl terminate $U com.rangu.dakarOpenWorld
           done
           echo "=== PLANTAGES"; python3 mobile/essai-plantage.py || true
-          echo "=== IMPORTANT"; grep -aE 'ERREUR|REJET|PERDU|VARIANTE|CONSOLE|CLIC|FAUTIF|PROGRAMME|UNIFORMES' essai/journal.txt | cut -c1-1100 | head -60
+          echo "=== IMPORTANT"; grep -aE 'ERREUR|REJET|PERDU|VARIANTE|CONSOLE|CLIC|ETAPE' essai/journal.txt | cut -c1-300 | head -90
     artifacts:
       - essai/*
