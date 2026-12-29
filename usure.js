@@ -91,7 +91,16 @@ export function creerUsure({ THREE, canvasTex, surfaceY, sunDir, detail = false 
     float E = vEt.x; diffuseColor.rgb *= mix(1., mix(.62, 1.05, smoothstep(.3, .68, a.g)), .2 + .8 * E); diffuseColor.rgb *= 1. - b.b * .6 * pres * E;
     diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(.42, .39, .36), smoothstep(.6, .72, b.g) * .6 * (.15 + .85 * E)); // taches sombres
     float s = smoothstep(.4, .62, a.r * .62 + b.g * .38 + (c.a - .5) * .12); diffuseColor.rgb = mix(diffuseColor.rgb, US_SABLE * mix(.82, 1.12, c.a) * mix(.9, 1.06, b.r), s * (.1 + .72 * E));
-    diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.7, .69, .65), step(.93, c.a) * step(.55, b.r) * .5 * pres * E); }`;
+    diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.7, .69, .65), step(.93, c.a) * step(.55, b.r) * .5 * pres * E); }
+#if defined(USE_COLOR) && defined(USE_MAP)
+  if (vColor.b > 15.) { vec2 p = vMapUv * 3.75, cel = vec2(1.6, .8), q0 = p / cel; q0.x += .5 * mod(floor(q0.y), 2.); vec2 id = floor(q0), q = fract(q0) * cel, bo = min(q, cel - q); float w = max(fwidth(p.x), fwidth(p.y)), h = fract(sin(dot(mod(id, 512.), vec2(12.9898, 78.233))) * 43758.5), net = 1. - smoothstep(.06, .4, w), jo = (1. - smoothstep(.006, .016 + w, min(bo.x, bo.y))) * net;
+    vec4 a = texture2D(uUs, vUs.xz / 13.), c = texture2D(uUs, vUs.zx / 2.3); vec3 co = vec3(.52, .475, .385) * mix(1., mix(.84, 1.08, h), net) * mix(.86, 1.06, a.g) * mix(.92, 1.05, c.a); co *= 1. - .5 * jo; co *= 1. - .22 * smoothstep(.56, .72, a.b * .5 + c.r * .5);
+    float gb = 1. - smoothstep(.02, .06, w);
+    if (vColor.b > 25.) { vec2 cb = vec2(.23, .095), v0 = p / cb; v0.x += .5 * mod(floor(v0.y), 2.); vec2 ib = floor(v0), vb = fract(v0) * cb, eb = min(vb, cb - vb); float hb = fract(sin(dot(mod(ib, 512.), vec2(39.346, 11.135))) * 43758.5), jb = (1. - smoothstep(.003, .008 + w, min(eb.x, eb.y))) * gb; // briques orangees dans le sens de la rue
+      vec3 br = mix(vec3(.46, .185, .085), vec3(.60, .30, .16), mix(.5, hb, gb)) * mix(.8, 1.08, a.g) * mix(.88, 1.06, c.a); br *= 1. - .5 * jb; float ho = fract(sin(floor(p.x / .55) * 78.233) * 43758.5); vec3 bo2 = ho < .45 ? vec3(.52, .47, .38) : ho < .75 ? vec3(.24, .15, .10) : vec3(.42, .22, .12); bo2 *= 1. - .5 * (1. - smoothstep(.006, .02 + w, min(fract(p.x / .55), 1. - fract(p.x / .55)) * .55)); float fb = 1. - smoothstep(.92 - w, .92 + w, p.y); co = mix(br, bo2, fb * step(.42, p.y)); if (p.y < .42) co = vec3(.50, .465, .39) * mix(.88, 1.05, a.g); }
+    else { float b1 = smoothstep(.52 - w, .52 + w, p.y) * (1. - smoothstep(.86 - w, .86 + w, p.y)), k = step(.5, fract(p.x / 2.4)), pl = mix(1., .78 + .3 * step(.5, fract(p.x / .09)), gb); co = mix(co, mix(vec3(.70, .40, .07), vec3(.60, .22, .06), k) * pl * mix(.85, 1.05, c.a), b1); }
+    co = mix(co, US_SABLE * .8, .28 * smoothstep(.5, .7, a.r * .6 + c.g * .4) * vEt.x); diffuseColor.rgb = co * mix(1., .55, uPluie); }
+#endif`;
   // objets poses dans la rue : couleur passee, taches, bois et tole piques, sable sur le dessus et au pied, mouille sous la pluie
   const objet = `{ vec3 n = normalize(vUsN), w = abs(n); vec2 p = w.y > .6 ? vUs.xz : w.x > w.z ? vUs.zy : vUs.xy; vec4 a = texture2D(uUs, p / 5.3), b = texture2D(uUs, p.yx / 1.13), c = texture2D(uUs, p / .41); float y = max(vUs.y, 0.), g = dot(diffuseColor.rgb, vec3(.3, .59, .11));
       diffuseColor.rgb = mix(diffuseColor.rgb, vec3(g), .16 + .16 * a.r) * mix(.8, 1.07, a.g) * mix(.84, 1.08, c.a);

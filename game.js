@@ -26,7 +26,7 @@ import { creerMosquees } from './mosquees.js?v=4';
 import { creerMonuments, sansEglises, LIEUX_CELEBRES, statue, LANTERNE, cheminPhare, escalier } from './monuments.js?v=4';
 import { creerBRT, tracer as tracerBRT } from './brt.js?v=2';
 import { creerDrapeaux } from './drapeaux.js?v=4';
-import { creerUsure } from './usure.js?v=22';
+import { creerUsure } from './usure.js?v=24';
 import { creerJardins } from './jardins.js?v=4';
 import { creerKit } from './kit.js?v=8';
 import { preparer as preparerQuartiers, quartier, genre, NIVEAUX as VIE, TEINTES } from './quartiers.js?v=2';
@@ -42,10 +42,11 @@ import { creerBoutique } from './boutique.js?v=1';
 import { creerMissions } from './missions.js?v=1';
 import { creerConduite, creerMesure, creerAccueil, creerCarteDoigt, reglages } from './mobile.js?v=2';
 import { creerEnLigne, MOTS } from './enligne.js?v=1';
+import { creerFutur } from './futur.js?v=13';
 import { creerRue } from './rue.js?v=1';
-import { creerReflets, matiereHalo, UREF } from './reflets.js?v=8';
+import { creerReflets, matiereHalo, UREF } from './reflets.js?v=9';
 import { creerPluie } from './pluie.js?v=4';
-import { cielDore, cielEtoile, cielJour, tirerCrepuscule } from './ciel-dore.js?v=5';
+import { cielDore, cielEtoile, cielJour, tirerCrepuscule } from './ciel-dore.js?v=7';
 import { cielHarmattan, cielOrage, creerClimat } from './climat.js?v=1';
 import { creerAir } from './air.js?v=11';
 import { nitroDe } from './nitro-couleurs.js?v=8';
@@ -432,7 +433,7 @@ const pmrem = new THREE.PMREMGenerator(renderer);
 let envRT = null;
 
 const MODES = [{ ...tirerCrepuscule('dore'), name: 'Fin de journée', az: 250, night: 0, hdr: 'ville-soir' },
-               { name: 'Midi', elev: 60, az: 200, fog: 0xcfe0ea, dens: 0.0014, exp: 0.56, sun: 6.4, sunC: 0xfff3e2, hemi: 0.3, hemiC: [0xb4d2f4, 0xa89478], amb: 0.55, night: 0, hdr: 'midi', ciel: cielDore, brume: [0.6, 0.67, 0.7] },
+               { name: 'Midi', elev: 40, az: 215, fog: 0xcfe0ea, dens: 0.0013, exp: 0.6, sun: 7.2, sunC: 0xfff0d8, hemi: 0.3, hemiC: [0xb4d2f4, 0xa89478], amb: 0.55, night: 0, hdr: 'midi', ciel: cielDore, brume: [0.6, 0.67, 0.7] },
                null];
 // HDRI environments (image-based lighting), loaded lazily; procedural sky env is the fallback
 const hdrEnv = {}, hdrCiel = {}, rgbe = new RGBELoader(), modeActuel = () => ambCourse ? (surSable && heureCourse === 'jour' ? PLAGE : HEURES[heureCourse]) : MODES[modeIdx];
@@ -491,7 +492,7 @@ function applyMode() {
   for (const m2 of nightMats) m2.emissiveIntensity = night ? m2.userData.nightI : (m2.userData.dayI || 0);
   bloom.strength = night ? 0.55 : 0.25; haloMat.visible = !!night; haloMat.uniforms.uB.value = usure.pluie.value = m.pluie || 0;
   headL.visible = headR.visible = !!night; headL.intensity = headR.intensity = 190 * (m.phares ?? 1); markMat.emissive.set(night ? 0x6b4526 : 0); markMat.color.set(night ? 0xb9b3a6 : 0xf2f2ee); if (m.pluie) { markMat.emissive.set(0x3a3026); markMat.color.set(0xd8d6cc); } if (markMat.transparent !== !!m.pluie) { markMat.transparent = !!m.pluie; markMat.needsUpdate = true; } markMat.opacity = m.pluie ? 0.42 : 1; // sous l'eau, les reflets passent par-dessus la peinture
-  poserCiel(m); if (!ambCourse) toast(`Ambiance : ${m.name}`);
+  poserCiel(m); futur?.nuit(night); if (!ambCourse) toast(`Ambiance : ${m.name}`);
 }
 
 // post-processing
@@ -840,13 +841,14 @@ function ribbon(pos, col, uv, pts, i0, i1, half, y, color, ys, trav = 0) { // tr
 }
 // trottoir : deux bandes de chaque cote, jamais sous la chaussee ni sur une autre rue (dans les pentes elles ressortaient au travers)
 const aBandes = r => r.ban ??= r.t >= 2 && r.t <= 4 && r.side > 0.9 && !outsideDakar(r.pts[0][0]) && (Math.imul(Math.round(r.pts[0][0] * 7 + r.pts[0][1] * 13), 2654435761) >>> 0) % 100 < 65; // paves a larges bandes rouges et creme
+const trottoirNeuf = r => EPOQUE === '2133' && !r.pv && r.t >= 1 && r.t <= 8 && r.side > 0.9 && (r.sol33 ??= [...(r.name || r.t + '')].reduce((a, c) => a * 33 + c.charCodeAt(0) | 0, 5) % 5 > 1 ? 30 : 20); // 30 : briques orangees, 20 : // 2133 : grandes dalles claires, bande jaune et orange au bord
 function cotes(S, r, i, y, c) {
   const p = r.pts, n = p.length, nor = k => { const a = p[Math.max(0, k - 1)], b = p[Math.min(n - 1, k + 1)], x = b[0] - a[0], z = b[1] - a[1], l = Math.hypot(x, z) || 1; return [-z / l, x / l]; };
-  const [ax, az] = p[i], [bx, bz] = p[i + 1], na = nor(i), nb = nor(i + 1), L = Math.hypot(bx - ax, bz - az), m = Math.max(1, Math.ceil(L / 6)), hw = r.w / 2, dal = SOL_FIN && !r.pv, ban = !dal && aBandes(r);
+  const [ax, az] = p[i], [bx, bz] = p[i + 1], na = nor(i), nb = nor(i + 1), L = Math.hypot(bx - ax, bz - az), m = Math.max(1, Math.ceil(L / 6)), hw = r.w / 2, neuf = trottoirNeuf(r), dal = SOL_FIN && !r.pv, ban = !dal && !neuf && aBandes(r);
   for (const g of [1, -1]) for (let k = 0; k < m; k++) {
     const P = (t, o) => [ax + (bx - ax) * t + (na[0] + (nb[0] - na[0]) * t) * o * g, az + (bz - az) * t + (na[1] + (nb[1] - na[1]) * t) * o * g], s = k / m, e = (k + 1) / m, c0 = P((s + e) / 2, hw + 0.5), c1 = P((s + e) / 2, hw + r.side); if (crossesRoad(r, c0[0], c0[1]) || crossesRoad(r, c1[0], c1[1]) || surCouloir(...c0) || surCouloir(...c1)) continue; // le couloir du BRT remplace le trottoir
     const q = [P(s, hw - 0.12), P(e, hw - 0.12), P(e, hw + r.side), P(s, hw + r.side)];
-    for (const v of g > 0 ? [0, 1, 2, 0, 2, 3] : [0, 2, 1, 0, 3, 2]) { S.pos.push(q[v][0], y, q[v][1]); if (dal) S.uv.push((r.cum[i] + L * (v === 1 || v === 2 ? e : s)) / 6, (v > 1 ? r.side : -0.12) / 6); else S.uv.push(q[v][0] / 6, q[v][1] / 6); S.col.push(ban ? 10 + r.cum[i] + L * (v === 1 || v === 2 ? e : s) : c.r, c.g + (dal ? 4 : 0), c.b); }
+    for (const v of g > 0 ? [0, 1, 2, 0, 2, 3] : [0, 2, 1, 0, 3, 2]) { S.pos.push(q[v][0], y, q[v][1]); if (dal || neuf) S.uv.push((r.cum[i] + L * (v === 1 || v === 2 ? e : s)) / 6, (v > 1 ? r.side : -0.12) / 6); else S.uv.push(q[v][0] / 6, q[v][1] / 6); S.col.push(ban ? 10 + r.cum[i] + L * (v === 1 || v === 2 ? e : s) : c.r, c.g + (dal && !neuf ? 4 : 0), neuf ? neuf : c.b); }
   }
 }
 // prism along a road segment: lateral offset o, half width hw, top/bottom heights at each end (sloped decks and ramps)
@@ -922,7 +924,7 @@ function meubler(RU, r, i, y) {
 }
 // bordure de 14 cm et trottoir releve, par morceaux de 3 m, interrompus aux carrefours. Peintes rouge et blanc sur les grands axes.
 function bordures(KB, S, r, i, y, coul) {
-  const [ax, az] = r.pts[i], [bx, bz] = r.pts[i + 1], L = Math.hypot(bx - ax, bz - az); if (L < 0.8) return; const ux = (bx - ax) / L, uz = (bz - az) / L, n = Math.max(1, Math.round(L / 3)), hw = r.w / 2, pas = L / n, peint = r.t >= 2 && r.t <= 4, gris = 0xcfcac0, dal = SOL_FIN && !r.pv, ban = !dal && aBandes(r), T = dal ? hasard(ax, az) : null;
+  const [ax, az] = r.pts[i], [bx, bz] = r.pts[i + 1], L = Math.hypot(bx - ax, bz - az); if (L < 0.8) return; const ux = (bx - ax) / L, uz = (bz - az) / L, n = Math.max(1, Math.round(L / 3)), hw = r.w / 2, pas = L / n, peint = r.t >= 2 && r.t <= 4 && !trottoirNeuf(r), gris = 0xcfcac0, neuf = trottoirNeuf(r), dal = SOL_FIN && !r.pv, ban = !dal && !neuf && aBandes(r), T = dal ? hasard(ax, az) : null;
   for (const s of [1, -1]) {
     const P = (d, l) => [ax + ux * d - uz * l * s, az + uz * d + ux * l * s], o = hw + 0.12;
     const barre = k => crossesRoad(r, ...P((k + 0.5) * pas, hw + 0.7)) || crossesRoad(r, ...P(k * pas, hw + 0.4)) || crossesRoad(r, ...P((k + 1) * pas, hw + 0.4));
@@ -931,7 +933,7 @@ function bordures(KB, S, r, i, y, coul) {
       const c = Math.round((r.cum[i] + d0) / 3) & 1 ? 0xf1eee6 : ban ? 0x5b98c6 : 0xb23a36, col = peint ? c : gris, a = P(d0, o), b = P(d1, o);
       if (h0 === h1 && h0 > 0.1) { const travers = dal && T() < 0.16, j = travers ? T() * 0.05 - 0.035 : 0, jo = travers ? T() * 0.08 - 0.04 : 0; strip(KB, a[0], a[1], b[0], b[1], jo * s, 0.12, y + 0.14 + j, y - 0.06, col, 'lrt'); // un bloc sur six a bouge
         if (dal && Math.round((r.cum[i] + d0) / 3) % 13 === 5) { const [cx, cz] = P(d0 + pas / 2, hw - 0.012); addBox(KB, cx, y + 0.005, cz, 0.95, 0.105, 0.05, Math.atan2(-uz, ux), 0x0b0b0c); } } else prism(KB, a[0], a[1], b[0], b[1], 0, 0.12, y + h0, y + h1, y - 0.06, y - 0.06, col);
-      if (r.side > 0.5 && !surCouloir(...P((d0 + d1) / 2, hw + 0.8)) && !surCouloir(...P((d0 + d1) / 2, hw + r.side))) { const e = hw + r.side, q = [P(d0, hw + 0.22), P(d1, hw + 0.22), P(d1, e), P(d0, e)], t = s > 0 ? [0, 2, 1, 0, 3, 2] : [0, 1, 2, 0, 2, 3]; for (const v of t) { S.pos.push(q[v][0], y - 0.015 + (v === 1 || v === 2 ? h1 : h0), q[v][1]); if (dal) S.uv.push((r.cum[i] + (v === 1 || v === 2 ? d1 : d0)) / 6, (v > 1 ? r.side : 0.22) / 6); else S.uv.push(q[v][0] / 6, q[v][1] / 6); S.col.push(ban ? 10 + r.cum[i] + (v === 1 || v === 2 ? d1 : d0) : coul.r, coul.g + (dal ? 4 : 0), coul.b); } }
+      if (r.side > 0.5 && !surCouloir(...P((d0 + d1) / 2, hw + 0.8)) && !surCouloir(...P((d0 + d1) / 2, hw + r.side))) { const e = hw + r.side, q = [P(d0, hw + 0.22), P(d1, hw + 0.22), P(d1, e), P(d0, e)], t = s > 0 ? [0, 2, 1, 0, 3, 2] : [0, 1, 2, 0, 2, 3]; for (const v of t) { S.pos.push(q[v][0], y - 0.015 + (v === 1 || v === 2 ? h1 : h0), q[v][1]); if (dal || neuf) S.uv.push((r.cum[i] + (v === 1 || v === 2 ? d1 : d0)) / 6, (v > 1 ? r.side : 0.22) / 6); else S.uv.push(q[v][0] / 6, q[v][1] / 6); S.col.push(ban ? 10 + r.cum[i] + (v === 1 || v === 2 ? d1 : d0) : coul.r, coul.g + (dal && !neuf ? 4 : 0), neuf ? neuf : coul.b); } }
     }
   }
 }
@@ -1109,6 +1111,7 @@ function elever(B, pts, h, fc, toit, sh, sty, st, voisins, x, z, fixe) {
   const q = KIT && quartier(x, z), niv = q && VIE[q.k]; let ge = KIT && KIT_STYLES.has(st) ? 'parcelles' : null, mur = fc === BARE ? 0xb9b2a4 : fc, fer, motif = '';
   if (q) { const A = hasard(x + 5.1, z - 2.3); A(); if (!fixe) h = 3.1 * Math.max(1, Math.floor(niv.h[0] + A() * (niv.h[1] - niv.h[0]))); let L = 0, S = 0; for (let i = 0; i < pts.length; i++) { const a = pts[i], b = pts[(i + 1) % pts.length], l = Math.hypot(b[0] - a[0], b[1] - a[1]); S += a[0] * b[1] - b[0] * a[1]; if (l > L) L = l; }
     sh = A() < niv.commerce; ge = genre(x, z, A(), { etages: Math.round(h / 3.1), large: L, surface: Math.abs(S) / 2 }); const T = ge === 'carrelee' ? TEINTES.carrelee : TEINTES.moderne; if (ge === 'carrelee' || ge === 'villa' || ge === 'immeuble') { mur = T.mur[Math.floor(A() * T.mur.length)]; fer = T.accent[Math.floor(A() * T.accent.length)]; if (ge === 'carrelee' && (fer === 0x1f4a78 || A() < 0.25)) { motif = '_b'; fer = 0x1f4a78; } } if (ge === 'brut') mur = 0xb9b2a4; BILAN[ge] = (BILAN[ge] || 0) + 1; }
+  if (futur) { const F = hasard(x - 3.7, z + 8.1); if (F() < (h > 8.5 ? 0.74 : 0.3)) { fc = mur = [0x2c2b2b, 0x38332e, 0x282727, 0x41372d, 0x33322f][F() * 5 | 0]; if (toit !== undefined) toit = 0x2a2c30; fer = 0x17191c; } } // 2133 : beaucoup d'immeubles en metal et beton sombres
   if (ge && ge !== 'simple') { const M = KIT.maison(kitListe, pts, h, { R: hasard(x + 0.7, z), genre: ge, mur, fer, motif, commerce: sh, chantier: ge === 'brut' ? 1 : q ? 0.06 : st.chantier + (fc === BARE ? 0.5 : 0), rue: (a, b) => !!roadOverlap(a, b, 7), chaussee: (a, b) => !!roadOverlap(a, b, -99) || surCouloir(a, b, 0.3) || surTrace(a, b, 0.3), voisin: (a, b) => voisins.some(v => v.pts && inPoly(a, b, v.pts)) }); if (M) { pts.h = Math.round(h / 3.1) * 3.1; voisins.push({ x, z, h, parti: null, pts }); const D0 = hasard(x - 8.3, z + 1.9), k = niv ? niv.soin : 0.3, w = DEVANTS[q ? q.k : 'banlieue'], boutique = M.T.some(t => /devanture|couture|coiffure|quinc|vitrine/.test(t[0])); let t = D0() * 100, sorte = 'rien'; for (const [n, v] of Object.entries(w)) if ((t -= v) < 0) { sorte = n; break; } if (ge === 'villa' && D0() < 0.55) sorte = 'mur'; if (sorte === 'mur' && (boutique || h > 13)) sorte = 'arbre'; M.sorte = sorte; devants.push({ M, sorte, k }); BILAN['devant ' + sorte] = (BILAN['devant ' + sorte] || 0) + 1; return { pts, h: pts.h, kit: true, sorte }; } }
   const pres = voisins.filter(v => Math.hypot(v.x - x, v.z - z) < 26).sort((a, b) => Math.hypot(a.x - x, a.z - z) - Math.hypot(b.x - x, b.z - z)), R = hasard(x + 0.7, z), et = Math.round(h / 3.1);
   if (!fixe && pres.length && Math.round(pres[0].h / 3.1) === et) h += 3.1 * (et <= 1 || (et < st.h[1] - 1 && R() < 0.5) ? 1 : -1); // jamais la hauteur du voisin
@@ -1178,12 +1181,19 @@ function groundY(x, z) {
   const fx = (x - gx * CELL) / TSTEP, fz = (z - gz * CELL) / TSTEP, i = Math.min(TN - 2, Math.floor(fx)), j = Math.min(TN - 2, Math.floor(fz)), u = fx - i, v = fz - j, H = ch.hgrid;
   return (H[j * TN + i] * (1 - u) + H[j * TN + i + 1] * u) * (1 - v) + (H[(j + 1) * TN + i] * (1 - u) + H[(j + 1) * TN + i + 1] * u) * v;
 }
+// ---- Dakar 2133 : le futur pose sur la vraie ville (?epoque=2026 ou reglage : la ville d'aujourd'hui)
+const EPOQUE = (() => { const u = new URLSearchParams(location.search).get('epoque'); if (u) return u; try { return JSON.parse(localStorage.getItem('dow-epoque')) || '2133'; } catch { return '2133'; } })(); let futur = null;
+function creerEpoque() {
+  if (EPOQUE !== '2133') return; const interdit = (x, z, large) => { const gx = cellOf(x), gz = cellOf(z), L = large ? 230 : 45; if (Math.hypot(x + 6661, z + 5945) < 330 || Math.hypot(x + 5433, z + 5057) < 260) return true; for (const s of statsNear(gx, gz)) if (Math.hypot(s.x - x, s.z - z) < (s.celebre ? Math.max(s.W, s.D) / 2 + L : 22)) return true; return lieuxNear(gx, gz).some(o => o.kind === 'mosquee' && Math.hypot(o.cx - x, o.cz - z) < (large ? 80 : 24)); };
+  futurInterdit = interdit; futur = creerFutur({ THREE, scene, petit: !qIdx, monde: { roadOverlap, isWater, surTrace, surCouloir, inPoly, obb, batiments: D.buildings, interdit, h: relief.h, ombreMat: usure.ombreMat, ombres: Q.shadow ? null : usure.ombres, enTerre, chaussee: (x, z) => surChaussee(x, z) } }); futur.tours(); futur.trains(roads); futur.routes(); roadMat.roughness = 0.62; roadMat.color.setRGB(0.40, 0.385, 0.36); sideMat.normalScale?.multiplyScalar(0.25);
+}
 let tirage = Math.random; const HASARD = Math.random; // tirage du bloc en construction
+let futurInterdit = () => false;
 function* construireBloc(gx, gz) { // la ville se construit par petits morceaux : chaque "yield" laisse la main a l'image suivante
   const k = ckey(gx, gz), group = new THREE.Group(), cols = [];
   const R = { pos: [], col: [], uv: [] }, S = { pos: [], col: [], uv: [] }, M = { pos: [], col: [], uv: [] }, SE = [], BR = { pos: [], nor: [], uv: [], col: [] }, DR = { pos: [], col: [], uv: [] };
   const segs = segGrid.get(k) || []; cols.push(...colsTunnel(gx, gz, cellOf));
-  const usr = [], lamps = [], palms = [], neems = [], baobabs = [], benches = [], RU = [], KB = { pos: [], nor: [], uv: [], col: [] };
+  const bacs = [], usr = [], lamps = [], palms = [], neems = [], baobabs = [], benches = [], RU = [], KB = { pos: [], nor: [], uv: [], col: [] };
   const sandy = new THREE.Color(0xcfae80), aspA = new THREE.Color(0xd4d2ce), aspB = new THREE.Color(0xe0dbd2), aspC = new THREE.Color(0xc4c4c8), side = new THREE.Color(0xc4b8a2), white = new THREE.Color(1, 1, 1);
   // group consecutive segs of same road
   const byRoad = new Map();
@@ -1225,13 +1235,16 @@ function* construireBloc(gx, gz) { // la ville se construit par petits morceaux 
       if (!up && !dirt) { for (const q of pas) if (q.i === i) peindrePassage(M, RU, r, i, y, q, white); meubler(RU, r, i, y); }
       if (!up && !dirt && r.t <= 8) { // rustines, fissures, huile, plaques, sable et detritus ecrases
         const [ax, az] = r.pts[i], [bx, bz] = r.pts[i + 1], L = Math.hypot(bx - ax, bz - az) || 1, ux = (bx - ax) / L, uz = (bz - az) / L, cap = Math.atan2(ux, uz), hw = r.w / 2, sal = saleAt(ax, az);
-        const etat = etatRue(ax, az); for (let d = rand(0, 9); d < L; d += rand(5, 15)) { if (Math.random() > 0.06 + 0.6 * etat) continue; const t = etat < 0.2 ? pick([0, 3, 3]) : Math.random() < sal * 0.45 ? 7 : pick([0, 0, 1, 1, 1, 2, 2, 3, 4, 5, 5, 5, r.t > 4 ? 6 : 0]), bord = t === 5 || t === 7, sg = Math.random() < 0.5 ? 1 : -1, o = bord ? sg * (hw - rand(0.5, 1.3)) : sg * rand(0.4, hw - 1.4);
+        const etat = Math.max(etatRue(ax, az), futur ? 0.42 : 0); for (let d = rand(0, 9); d < L; d += rand(5, 15)) { if (Math.random() > 0.06 + 0.6 * etat) continue; const t = etat < 0.2 ? pick([0, 3, 3]) : Math.random() < sal * 0.45 ? 7 : pick([0, 0, 1, 1, 1, 2, 2, 3, 4, 5, 5, 5, r.t > 4 ? 6 : 0]), bord = t === 5 || t === 7, sg = Math.random() < 0.5 ? 1 : -1, o = bord ? sg * (hw - rand(0.5, 1.3)) : sg * rand(0.4, hw - 1.4);
           const [w, l] = t === 0 ? [rand(1.2, 2.8), rand(1.5, 6)] : t === 1 ? [rand(2, 3.6), rand(3, 7)] : t === 2 ? [rand(0.9, 2), rand(1.2, 3)] : t === 3 ? [0.85, 0.85] : t === 4 ? [1.75, rand(6, 14)] : t === 5 ? [rand(1.4, 3), rand(3, 8)] : t === 6 ? [rand(0.8, 1.5), rand(0.8, 1.6)] : [rand(0.8, 1.5), rand(1.2, 3)];
           usr.push([ax + ux * d - uz * o, y + 0.012, az + uz * d + ux * o, cap + (t === 4 ? rand(-0.08, 0.08) : 0), w, l, t]); }
         if (SOL_FIN && !pv) { const T = hasard(ax + 1.7, az); for (const g of [1, -1]) for (let d = T() * 6; d < L - 2; d += 5 + T() * 7) if (T() < 0.3 + 0.6 * etat) { const o = g * (hw - 0.45 - T() * 0.3); usr.push([ax + ux * d - uz * o, y + 0.012, az + uz * d + ux * o, cap, 1.1 + T() * 1.1, 4 + T() * 7, 5]); }
           for (let d = 6 + T() * 60; d < L - 5; d += (etat > 0.2 ? 26 : 90) + T() * 60) { const w = 1.1 + T() * 1.5, l = 1.6 + T() * 4, o = (T() - 0.5) * (2 * hw - w - 1.2); if (!surPassage(r, r.cum[i] + d) && !surPassage(r, r.cum[i] + d + 4) && !surPassage(r, r.cum[i] + d - 4)) usr.push([ax + ux * d - uz * o, y + 0.012, az + uz * d + ux * o, cap, w, l, 0]); } } // sable au fil d'eau
       }
       if (!up && !dirt && r.t >= 1 && r.t <= 6) bordures(KB, S, r, i, y, side);
+      if (futur && !up && !dirt && r.t <= 6 && r.side >= 2) { // bacs de plantes et palmiers le long du trottoir
+        const [ax, az] = r.pts[i], [bx, bz] = r.pts[i + 1], L = Math.hypot(bx - ax, bz - az) || 1, ux = (bx - ax) / L, uz = (bz - az) / L; for (const g of [1, -1]) for (let d = (19 - (r.cum[i] + (g > 0 ? 0 : 9)) % 19) % 19; d < L; d += 19) { const o = r.w / 2 + 1.5, x = ax + ux * d - uz * o * g, z = az + uz * d + ux * o * g, n = Math.round((r.cum[i] + d) / 19);
+          if (surPassage(r, r.cum[i] + d) || surPassage(r, r.cum[i] + d + 3) || surPassage(r, r.cum[i] + d - 3) || crossesRoad(r, x + ux * 3, z + uz * 3) || crossesRoad(r, x - ux * 3, z - uz * 3) || surCouloir(x, z, 1.2) || surTrace(x, z, 1.4)) continue; const q = n + (g > 0 ? 1 : 0); bacs.push([x, z, ux, uz, q % 2 ? 1 : q % 4 === 2 && r.t <= 6 ? 2 : 0]); if (q % 2) palms.push([x, z]); } }
       // props along segment
       if (!up && r.t <= 3 && Math.random() < 0.55) {
         const [ax, az] = r.pts[i], [bx, bz] = r.pts[i + 1], f = Math.random(), x = ax + (bx - ax) * f, z = az + (bz - az) * f, h = Math.atan2(bx - ax, bz - az), s = Math.random() < 0.5 ? 1 : -1, off = r.w / 2 + Math.max(0.6, r.side - 0.5);
@@ -1495,7 +1508,8 @@ function* construireBloc(gx, gz) { // la ville se construit par petits morceaux 
   yield;
   { const bushes = []; for (let t = 0; t < 70; t++) { const x = (gx + Math.random()) * CELL, z = (gz + Math.random()) * CELL;
       if (!isWater(x, z) && !roadOverlap(x, z, 1.5) && !surCouloir(x, z, 0.6) && !cols.some(c => x > c.minx - 1 && x < c.maxx + 1 && z > c.minz - 1 && z < c.maxz + 1)) bushes.push([x, z]); }
-    arbres.planter(group, 'buisson', bushes.filter((_, i) => i % 5 < 2), { solDir: sunDir }); }
+    if (futur) for (let i = bacs.length - 1; i >= 0; i--) if (hitsCols(cols, bacs[i][0] + bacs[i][2], bacs[i][1] + bacs[i][3], 0.4) || hitsCols(cols, bacs[i][0] - bacs[i][2], bacs[i][1] - bacs[i][3], 0.4)) bacs.splice(i, 1);
+    arbres.planter(group, 'buisson', [...bushes.filter((_, i) => i % 5 < 2), ...bacs.flatMap(([x, z, ux, uz]) => [[x + ux * 0.8, z + uz * 0.8], [x - ux * 0.8, z - uz * 0.8]])], { solDir: sunDir }); }
   yield;
   { const tufts = [], n = outsideDakar(gx * CELL) ? 420 : 260;
     for (const [ri, list] of byRoad) { const r = roads[ri]; for (const i of list) { if (tufts.length > n) break; const [ax, az] = r.pts[i], [bx, bz] = r.pts[i + 1];
@@ -1605,6 +1619,17 @@ function* construireBloc(gx, gz) { // la ville se construit par petits morceaux 
     if (pa) { const c = new THREE.Color(); st.forEach((_, i) => pa.setColorAt(i, c.set(pick([0xd8432f, 0x2a7fd4, 0xf2b01e, 0x2f9e54, 0xffffff])))); }
     inst(G.pile, sandPileMat, ok(piles), (o, [x, z]) => { o.position.set(x, 0, z); o.rotation.set(0, rand(0, 6), 0); const k = rand(0.6, 1.4); o.scale.set(k, k * 0.7, k); }, false);
   }
+  yield;
+  // 2133 : les terrains vides au bord des avenues recoivent un immeuble neuf ; jamais sur un parc, une place, une plage, une mosquee ou une maison
+  if (futur) for (const [ri, list] of byRoad) { const r = roads[ri]; if (r.tun || r.t < 1 || r.t > 6 || r.w < 6) continue; yield;
+    for (const i of list) { if (r.y && Math.max(r.y[i], r.y[i + 1]) > 0.05) continue; const [ax, az] = r.pts[i], [bx, bz] = r.pts[i + 1], L = Math.hypot(bx - ax, bz - az), ux = (bx - ax) / L, uz = (bz - az) / L; if (L < 8 || outsideDakar(ax) && !nearTown(ax, az)) continue;
+      for (const s of [1, -1]) for (let d = 4; d < L; ) { const T = hasard(ax + ux * d + s * 3.7, az + uz * d); let pose = 0;
+        for (const [W, P] of [[17 + T() * 9, 15 + T() * 5], [12, 12]]) { const off = r.w / 2 + Math.max(0.3, r.side) + 1.6 + P / 2, x = ax + ux * d - uz * off * s, z = az + uz * d + ux * off * s, pts = [[-W / 2, -P / 2], [W / 2, -P / 2], [W / 2, P / 2], [-W / 2, P / 2]].map(([a, b]) => [x + ux * a - uz * b, z + uz * a + ux * b]);
+          if (futurInterdit(x, z) || vueDegagee(x, z, -uz * s, ux * s) || malPose(pts, x, z, 24, 2.6)) break; let ok = true;
+          for (let a = -1; a <= 1 && ok; a += 0.25) for (let b = -1; b <= 1 && ok; b += 0.5) { const q = x + ux * a * W / 2 - uz * b * P / 2, w = z + uz * a * W / 2 + ux * b * P / 2; if (cellOf(q) !== gx || cellOf(w) !== gz || roadOverlap(q, w, 0.8) || surTrace(q, w, 2) || surCouloir(q, w, 1) || isWater(q, w) || inOpenLieu(q, w) || inSquare(q, w, squares, true) || surStation(q, w, 3) || hitsCols(cols, q, w, 1.4)) ok = false; }
+          if (!ok) continue; pts.h = 9 + T() * T() * 22; pts.neuf = true; const X = pts.map(p => p[0]), Z = pts.map(p => p[1]); cols.push({ pts, minx: Math.min(...X), maxx: Math.max(...X), minz: Math.min(...Z), maxz: Math.max(...Z) }); futur.bilan.neufs = (futur.bilan.neufs || 0) + 1; pose = W; break; }
+        d += pose ? pose + 1.5 : 7; } } }
+  if (futur) { cols.push(...futur.colTours((x, z) => cellOf(x) === gx && cellOf(z) === gz)); yield* futur.bloc({ group, byRoad, roads, cols, hasard, bacs }); }
   // traffic lights
   yield;
   const sl = sigGrid.get(k) || [];
@@ -2552,7 +2577,7 @@ function solPieton(x, z) { // chaussee, trottoir ou terrain
 const surChaussee = (x, z) => { const s = troncons(x, z); for (let j = 0; j < s.length; j += 2) { const r = roads[s[j]], i = s[j + 1]; if (r.t === 9) continue; const [ax, az] = r.pts[i], [bx, bz] = r.pts[i + 1], dx = bx - ax, dz = bz - az, t = clamp(((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1), 0, 1); if (Math.hypot(x - ax - dx * t, z - az - dz * t) < r.w / 2 + 0.15) return true; } return false; };
 async function creerFoule() {
   const n = new URLSearchParams(location.search).get('gens'); if (n === '0') return;
-  const { creerGens, chargerMoto } = await import('./gens.js?v=5'), boite = (c, frappe) => ({ x: c.x, z: c.z, y: c.y, h: c.h, vx: c.vx, vz: c.vz, L: c.mesh.userData.cfg?.len || 4.4, l: c.mesh.userData.cfg?.w || 1.8, frappe });
+  const { creerGens, chargerMoto } = await import('./gens.js?v=6'), boite = (c, frappe) => ({ x: c.x, z: c.z, y: c.y, h: c.h, vx: c.vx, vz: c.vz, L: c.mesh.userData.cfg?.len || 4.4, l: c.mesh.userData.cfg?.w || 1.8, frappe });
   foule = creerGens({ THREE, scene, camera, nombre: +n || [34, 70, 110][qIdx], ombres: Q.shadow > 0, monde: {
     route(x, z) { const q = nearestRoad(x, z, 1, r => r.t >= 2 && r.t <= 8 && !r.tun && !r.y); return q && q.d < 45 ? { r: q.r, s: q.r.cum[q.i] + q.t * (q.r.cum[q.i + 1] - q.r.cum[q.i]) } : null; }, point: roadPoint, mur: (x, z, r) => collide(x, z, r, 0) || (horsEau(x, z) ? null : [0, 0]), sol: solPieton, chaussee: surChaussee, joueur: () => player,
     vehicules() { const l = []; if (!aPied) { if (player.mesh) l.push({ ...boite(player, true), L: player.cfg.len, l: player.cfg.w || 1.8 }); } else l.push({ ...boite(aPied.auto), L: aPied.auto.cfg.len, l: aPied.auto.cfg.w || 1.8, vx: 0, vz: 0 }); for (const c of traffic) if (c.mesh.visible) { const q = c.stun > 0 && c.libre; l.push({ ...boite(c, !!q), vx: q ? c.libre.vx : Math.sin(c.h) * c.speed, vz: q ? c.libre.vz : Math.cos(c.h) * c.speed }); } for (const c of cops) l.push({ ...boite(c), vx: Math.sin(c.h) * c.v, vz: Math.cos(c.h) * c.v }); if (course) for (const a of course.adv) l.push({ ...boite(a), vx: Math.sin(a.h) * a.v, vz: Math.cos(a.h) * a.v }); return l; },
@@ -3125,7 +3150,7 @@ function loop() {
   climat.maj(dt, { mode: skyCam ? {} : modeActuel(), temps: time, audio: actx, muet: etatM.muet });
   pluie.maj(dt, { actif: !!modeActuel().pluie && !skyCam, temps: time, sol: player.y || 0, audio: actx, muet: etatM.muet });
   vitesse.maj(dt, { temps: time, vitesse: Math.hypot(player.vx, player.vz), nitro: boosting, sol: player.y || 0, actif: !skyCam && !(course && (course.ralenti > 0 || course.etat === 'intro')), voiture: player.cfg && { x: player.x, y: player.y || 0, z: player.z, h: player.h, w: player.cfg.w, len: player.cfg.len, haut: 0.78, toit: player.mesh.userData.size?.y } });
-  reflets.maj(night); if (!g3d.on) relief.debut(camera, LUM);
+  futur?.maj(Math.min(dt, 0.05), camera.position.x, camera.position.z); reflets.maj(night, !!futur); if (!g3d.on) relief.debut(camera, LUM);
   if (OMBRE_FIXE) ombreFixe(); if (qIdx === 0 && glitchT <= 0) renderer.render(scene, camera); else composer.render();
   { const im = reflets.copier(); vitesse.flou(im); air.dessiner(im, { nuit: night, nitro: nitroFx.force(), coup: nitroFx.impact(), autres: nitroGrand, joueur: player, temps: time, dt, actif: !skyCam }); } if (scFeu && nitroFx.force() > 0.02 && glitchT <= 0) { const a = renderer.autoClear; renderer.autoClear = false; renderer.render(scFeu, camera); renderer.autoClear = a; } relief.fin();
 }
@@ -3722,7 +3747,7 @@ function piloter() {
 // ---------------- Boot ----------------
 (async () => {
   ouverture.progres(0.04, 'Chargement des voitures');
-  await relief.pret; if (cote) relief.rivage(cote.terre, [...STADES.map(s => [s.x, s.z, Math.hypot(s.W, s.D) / 2 + 4]), [-6650, -5944, 36]]); // stades et sommet du phare : poses a plat
+  await relief.pret; try { await document.fonts.ready; } catch { } creerEpoque(); if (cote) relief.rivage(cote.terre, [...STADES.map(s => [s.x, s.z, Math.hypot(s.W, s.D) / 2 + 4]), [-6650, -5944, 36]]); // stades et sommet du phare : poses a plat
  await arbres.charger(loader, 'models/arbres.glb?v=5'); if (KIT) await KIT.charger(loader, ['models/kit-parcelles.glb?v=1', 'models/kit-moderne.glb?v=1']); await loadAll(p => ouverture.progres(0.04 + p * 0.82)); ouverture.progres(0.88, 'Construction de la ville');
   creerRallye({ THREE, mergeGeometries, toCreasedNormals, MODELS, CAR_CFG }); peindreCar(THREE, MODELS.carrapide); peindreCar(THREE, MODELS.carrapide2); if (MODELS.carrapide_mini) { MODELS.carrapide_mini.userData.nomPeint = 'mini'; peindreCar(THREE, MODELS.carrapide_mini); } creerBolides({ THREE, mergeGeometries, MODELS, CAR_CFG }); peindreVoitures(THREE, MODELS); await chargerVoituresBlender({ THREE, loader, MODELS, CAR_CFG }); ornieres = creerOrnieres({ THREE, scene, sunDir }); panache = creerPanache({ THREE, scene, sunDir, qualite: qIdx, couleur: 0xc6b69c }); landmarks(); sansEglises(); planterDrapeaux(); initPeds();
   if (cote) habillerRivage(ground.material); usure.appliquer({ route: [roadMat], trottoir: [sideMat, plazaMat], facades: [bldMat], murs: [houseMat], verre: [glassBldMat], beton: [concreteMat, parkingMat], sol: [ground.material, dirtRoadMat], feuilles: arbres.feuillages, marques: [markMat] }); reflets.poser(roadMat);
@@ -3732,7 +3757,7 @@ function piloter() {
   garees = creerGarees({ THREE, scene, modele: MODELS.t_maz, max: qIdx ? 40 : 26 }); for (const l of lotsGarees.splice(0)) garees.ajouter(...l);
   tunnel = creerTunnel({ THREE, scene, beton: concreteMat, canvasTex, sun, hemi }); percer(THREE, [ground.material, sideMat, sandEdgeMat, parkMat, usure.ombreMat]);
   for (const [f, ok] of [['realisme.js', m => { realisme = m.appliquerRealisme({ THREE, renderer, scene, camera, composer, sun, hemi, sunDir, qualite: qIdx, roadMat, sideMat, bldMat, markMat, ground, murs: [houseMat], feuillages: arbres.feuillages, hauteurSol: 0.02, MODELS, sable: 0, sans: ['feux'] }); }], ['course-son.js', m => { creerSons = m.creerSons; }], ['course-decor.js', m => { creerDecor = m.creerDecor; }]])
-    try { ok(await import(`./${f}?v=18`).catch(() => import(`./${f}?v=18&encore`))); } catch (e) { console.error(f, e); } // the game still runs without them
+    try { ok(await import(`./${f}?v=20`).catch(() => import(`./${f}?v=19&encore`))); } catch (e) { console.error(f, e); } // the game still runs without them
 
   for (const m of Object.values(MODELS)) reposer(m); // le vernis de realisme.js a pu copier les matieres peintes
   phares = creerPhares({ THREE, scene, qualite: qIdx, renderer });
@@ -3740,11 +3765,12 @@ function piloter() {
   // ?lieu=lat,lon&cap=deg&ambiance=n : partager un endroit precis de Dakar par un simple lien
   const url = new URLSearchParams(location.search), lieu = (url.get('lieu') || '').split(',').map(Number);
   if (url.has('ambiance')) modeIdx = clamp(+url.get('ambiance') | 0, 0, MODES.length - 1);
+  else if (futur) { Object.assign(MODES[1], { name: 'Dakar 2133', hdr: 'ville-2133', ciel: cielJour('d2133'), elev: 36, sun: 8, sunC: 0xffeacb, brume: [0.42, 0.44, 0.46], dens: 0.0034, exp: 0.6, amb: 0.56, fond: 1.3, hemiC: [0xcfd8e0, 0xb8a284] }); modeIdx = 1; }
   applyMode();
   if (lieu.length === 2 && lieu.every(Number.isFinite)) spawnAt(...ll(lieu[0], lieu[1]));
   else spawnAt(CITIES[1].p[0], CITIES[1].p[1]);
   if (url.has('cap')) player.h = THREE.MathUtils.degToRad(+url.get('cap'));
-  window.DOW = { surfaceY, solPieton, roads, troncons, enLigne, mesure, missions, boutique, story, police: { get liste() { return cops; }, get n() { return wanted; }, set n(v) { clearWanted(); if (v) addWanted(v); } }, CHARGE, volant, regard, chunks, casser() { player.hp = 0; }, jour(n) { nouveauJour(n); heureCourse = 'jour'; ambCourse = true; applyMode(); }, lumiere(h) { heureCourse = h; ambCourse = true; applyMode(); }, get bilanVolume() { return BILAN; }, get kit() { return KIT && KIT.bilan; }, kitBrut: KIT, ronds: RONDS, roads, horsEau, eauProfonde, enMer, get noyade() { return noyade; }, get brt() { return brt; }, ligneBRT, voir(x, z) { ground.position.x = x; ground.position.z = z; updateChunks(x, z); processQueue(400); relief.habiller(scene, sky); }, cote, plage, fauneMer, pirogues, eauVoitures, gouttes, compteMer, PARKINGS, climat, passerelles: DOW_passerelles, culture, MODELS, drapeaux, air, reflets, HOUSE_GEO, houseMat, stations: stationsSN, statGrid, rendu: { composer, bloom, grade, renderer }, player, spawnAt, ll, vue: (h, b = 0) => { skyCam = h ? [h, b] : null; }, MODELS, PROPS, scene, camera, keys, get chunks() { return chunks; }, get trafic() { return traffic; }, colliders,
+  window.DOW = { get futur() { return futur; }, camera, scene, surfaceY, solPieton, roads, troncons, enLigne, mesure, missions, boutique, story, police: { get liste() { return cops; }, get n() { return wanted; }, set n(v) { clearWanted(); if (v) addWanted(v); } }, CHARGE, volant, regard, chunks, casser() { player.hp = 0; }, jour(n) { nouveauJour(n); heureCourse = 'jour'; ambCourse = true; applyMode(); }, lumiere(h) { heureCourse = h; ambCourse = true; applyMode(); }, get bilanVolume() { return BILAN; }, get kit() { return KIT && KIT.bilan; }, kitBrut: KIT, ronds: RONDS, roads, horsEau, eauProfonde, enMer, get noyade() { return noyade; }, get brt() { return brt; }, ligneBRT, voir(x, z) { ground.position.x = x; ground.position.z = z; updateChunks(x, z); processQueue(400); relief.habiller(scene, sky); }, cote, plage, fauneMer, pirogues, eauVoitures, gouttes, compteMer, PARKINGS, climat, passerelles: DOW_passerelles, culture, MODELS, drapeaux, air, reflets, HOUSE_GEO, houseMat, stations: stationsSN, statGrid, rendu: { composer, bloom, grade, renderer }, player, spawnAt, ll, vue: (h, b = 0) => { skyCam = h ? [h, b] : null; }, MODELS, PROPS, scene, camera, keys, get chunks() { return chunks; }, get trafic() { return traffic; }, colliders,
     aller(m = 0, lieu) { const k = course; if (!k) return; let i = Math.round(m / PAS); if (lieu === 'tunnel') i = k.piste.P.findIndex(p => p.tun) - Math.round(m / PAS); const p = k.piste.at(i); Object.assign(player, { x: p.x, z: p.z, h: p.h, y: p.y, ya: undefined, air: 0, vx: Math.sin(p.h) * 40, vz: Math.cos(p.h) * 40, vf0: undefined }); k.prog = i; k.porte = Math.min(i + PORTE, k.arrivee); k.adv.forEach((a, j) => { a.s = (i + 4 + j * 4) * PAS; a.v = 38; }); updateChunks(p.x, p.z); processQueue(20); return i; }, // essais
     relief, profil(pas = 100) { const k = course; return k ? k.piste.P.filter((_, i) => i % Math.round(pas / PAS) === 0).map((p, i) => [i * pas, +relief.h(p.x, p.z).toFixed(1), +(100 * relief.pente(p.x, p.z, p.h)).toFixed(1)]) : null; },
     get brut() { return course; }, set nitro(v) { nitro = v; }, get images() { return renderer.info.render; }, get course() { const k = course; if (!k) return null; const L = k.arrivee - k.ligne, pr = i => clamp((i - k.ligne) / L, 0, 1); return { etat: k.etat, position: k.pos, sur: k.adv.length + 1, progres: k.etat === 'fini' ? 1 : pr(k.prog), temps: k.temps ?? k.t, vitesse: Math.round(Math.hypot(player.vx, player.vz) * 3.6), horsPiste: k.horsPiste, adversaires: k.adv.map(a => ({ nom: a.nom, progres: pr(a.s / PAS), vitesse: Math.round(a.v * 3.6) })) }; } };

@@ -15,7 +15,7 @@ export function creerReflets({ THREE, renderer, camera }) {
         rS /= rW; float rL = dot(rS, vec3(.3, .59, .11)); rS *= mix(1., 1. + 1.6 * smoothstep(.12, .6, rL), uRfK.y); outgoingLight = mix(outgoingLight, mix(rS, outgoingLight + rS, uRfK.y * .55), clamp(rF * rM * rfX, 0., .92)); } }\n`;
   function poser(mat) { const ancien = mat.onBeforeCompile, cle = mat.customProgramCacheKey(); mat.onBeforeCompile = function (sh, r) { ancien.call(this, sh, r); Object.assign(sh.uniforms, U);
       sh.fragmentShader = 'uniform sampler2D uRfT; uniform mat4 uRfP; uniform vec2 uRfK;\n' + sh.fragmentShader.replace('#include <opaque_fragment>', CODE + '#include <opaque_fragment>'); }; mat.customProgramCacheKey = () => cle + '|reflets'; mat.needsUpdate = true; }
-  function maj(nuit) { U.uRfP.value.copy(camera.projectionMatrix); U.uRfK.value.set(actif && pret ? (nuit ? 1 : 0.26) : 0, nuit ? 1 : 0); U.uRfC.value = actif && pret ? 1 : 0; }
+  function maj(nuit, satin) { U.uRfP.value.copy(camera.projectionMatrix); U.uRfK.value.set(actif && pret ? (nuit ? 1 : satin ? 0.62 : 0.26) : 0, nuit ? 1 : 0); U.uRfC.value = actif && pret ? 1 : 0; }
   function copier() { if (!actif) return null; renderer.getDrawingBufferSize(taille); if (!ft || ft.image.width !== taille.x || ft.image.height !== taille.y) { ft?.dispose(); ft = new THREE.FramebufferTexture(taille.x, taille.y); ft.minFilter = ft.magFilter = THREE.LinearFilter; U.uRfT.value = ft; } renderer.copyFramebufferToTexture(zero, ft); pret = true; return ft; }
   return { poser, maj, copier, regler(v) { actif = v; if (!v) pret = false; }, get actif() { return actif; } };
 }

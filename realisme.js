@@ -11,7 +11,7 @@
 // poussiere, traces, flammes).
 
 import { poserLivree } from './livrees.js?v=1';
-import { UREF } from './reflets.js?v=8';
+import { UREF } from './reflets.js?v=9';
 const SABLE = 'vec3(.56,.37,.21)';
 
 // Accroche du GLSL apres un #include du shader standard ; l'include reste en place, donc les accroches se cumulent.
@@ -128,7 +128,7 @@ export function appliquerRealisme(ctx) {
     C.fog_fragment = C.fog_fragment.replace('gl_FragColor.rgb = mix( gl_FragColor.rgb, fogColor, fogFactor );', `vec3 rlsFogC = fogColor;
 	#if ( defined( STANDARD ) || defined( LAMBERT ) ) && NUM_DIR_LIGHTS > 0
 		float rlsFogS = max( dot( normalize( - vViewPosition ), directionalLights[ 0 ].direction ), 0. ); rlsFogS *= rlsFogS; rlsFogS *= rlsFogS;
-		rlsFogC += fogColor * directionalLights[ 0 ].color * vec3( .3, .2, .1 ) * rlsFogS;
+		rlsFogC += fogColor * directionalLights[ 0 ].color / max( 1., directionalLights[ 0 ].color.r * .8 ) * vec3( .3, .22, .13 ) * rlsFogS;
 	#endif
 	gl_FragColor.rgb = mix( gl_FragColor.rgb, rlsFogC, fogFactor );`);
   }
