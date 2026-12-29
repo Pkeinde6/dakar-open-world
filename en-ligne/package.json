@@ -1,0 +1,7 @@
+{
+  "name": "dakar-en-ligne",
+  "private": true,
+  "type": "module",
+  "scripts": { "start": "node serveur.mjs" },
+  "engines": { "node": ">=20" }
+}

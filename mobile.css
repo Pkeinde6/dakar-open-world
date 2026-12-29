@@ -1,0 +1,102 @@
+/* Telephone : conduite, accueil dans le garage, lieux, reglages, grande carte. Se charge en dernier. */
+body.touch{--g:max(14px,env(safe-area-inset-left));--d:max(14px,env(safe-area-inset-right));--b:max(12px,env(safe-area-inset-bottom));--noir:rgba(18,19,22,.78)}
+body.touch .tb,body.touch .cran,body.touch .petit,#volant,#manche{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:none;-webkit-tap-highlight-color:transparent}
+/* volant, ou deux fleches selon les reglages */
+#volant{position:absolute;left:var(--g);bottom:var(--b);width:156px;height:156px;pointer-events:auto;border-radius:50%}
+#volant svg{width:100%;height:100%;display:block;filter:drop-shadow(0 3px 5px rgba(0,0,0,.45));will-change:transform}
+body.touch #tl,body.touch #tr{display:none}
+body.fleches #volant{display:none}body.touch.fleches #tl,body.touch.fleches #tr{display:grid}
+:root body.touch #tl,:root body.touch #tr{width:84px;height:84px;bottom:var(--b);border-radius:50%;background:var(--noir);box-shadow:none;color:#fff}:root body.touch #tl{left:var(--g)}:root body.touch #tr{left:calc(var(--g) + 98px)}#tl svg,#tr svg{width:40px;height:40px}
+/* pedales */
+:root body.touch #tg,:root body.touch #tb{background:none;box-shadow:none;border-radius:10px;transform-origin:50% 100%;transition:transform .07s}
+:root body.touch #tg{right:var(--d);bottom:var(--b);width:66px;height:124px}:root body.touch #tb{right:calc(var(--d) + 80px);bottom:var(--b);width:86px;height:84px}
+:root body.touch #tg svg,:root body.touch #tb svg{width:100%;height:100%;filter:drop-shadow(0 3px 5px rgba(0,0,0,.45))}
+:root body.touch #tg.on,:root body.touch #tb.on{background:none;transform:perspective(300px) rotateX(24deg) scale(.97)}:root body.touch #tg.on svg,:root body.touch #tb.on svg{filter:brightness(.82)}
+/* nitro au-dessus du gaz, frein a main au-dessus du frein */
+:root body.touch #tn{right:calc(var(--d) - 3px);bottom:calc(var(--b) + 134px);width:72px;height:72px}#tn svg{width:28px;height:35px}
+:root body.touch #tf{right:calc(var(--d) + 96px);bottom:calc(var(--b) + 94px);width:54px;height:54px;border-radius:50%;background:var(--noir);box-shadow:none;color:#fff}:root body.touch #tf svg{width:32px;height:32px;filter:none}:root body.touch #tf.on{background:var(--accent);color:#fff}
+/* levier */
+#levier{position:absolute;right:calc(var(--d) + 180px);bottom:var(--b);width:46px;padding:0;border-radius:10px;background:var(--noir);pointer-events:auto;display:flex;flex-direction:column;overflow:hidden}
+.cran{height:44px;border:0;padding:0;background:none;color:rgba(255,255,255,.62);font:800 19px/1 var(--texte);font-stretch:112%}
+.cran[aria-checked=true]{background:var(--accent);color:#fff}
+/* petits boutons au-dessus du volant */
+#petits{position:absolute;left:var(--g);bottom:calc(var(--b) + 166px);display:flex;gap:6px;pointer-events:none}
+.petit{pointer-events:auto;width:44px;height:44px;padding:0;border:0;border-radius:50%;background:var(--noir);color:#fff;display:grid;place-items:center}.petit svg{width:24px;height:24px}.petit.on,.petit.mis{background:#fff;color:var(--encre)}
+/* a pied : le manche remplace volant, pedales et levier */
+#manche{display:none;position:absolute;left:calc(var(--g) + 10px);bottom:calc(var(--b) + 6px);width:136px;height:136px;border-radius:50%;background:rgba(18,19,22,.5);box-shadow:inset 0 0 0 2px rgba(255,255,255,.4);pointer-events:auto}
+#manche i{position:absolute;left:50%;top:50%;width:58px;height:58px;margin:-29px;border-radius:50%;background:#fff}
+body.apied #manche{display:block}body.apied #volant,body.apied #levier,body.touch.apied #tl,body.touch.apied #tr,body.touch.apied #tg,body.touch.apied #tb,body.touch.apied #tn,body.touch.apied #tf,body.apied #petits{display:none!important}
+/* en course, tout est automatique : ni levier ni petits boutons */
+body.en-course #levier,body.en-course #petits{display:none}
+:root body.touch #action{bottom:var(--b);left:calc(var(--g) + 168px);transform:none;background:#fff;color:var(--encre);border-radius:4px;min-height:44px;padding:0 14px;font:800 16px/1 var(--texte)}
+:root body.touch.apied #action{left:50%;transform:translateX(-50%);padding:0 20px}
+/* mini-carte : en haut a droite, un appui ouvre la grande */
+@media (max-height:560px){:root body.touch:not(.en-course) #mapwrap{top:12px;right:var(--d);pointer-events:auto}:root body.touch:not(.en-course) #minimap{width:128px;height:88px}:root body.touch:not(.en-course) .poche{right:calc(var(--d) + 142px)}}
+body.touch:not(.en-course) #mapwrap{pointer-events:auto;cursor:pointer}
+body.casse .poche,body.casse #barnitro,body.casse #mission,body.casse .avis,body.casse #touchpad,body.casse #action,body.en-carte #touchpad,body.en-carte #zonenitro,body.en-carte .hud,body.en-carte #btpause,body.en-carte #action,body.en-carte #barnitro,body.en-carte #refaire,body.en-pause #refaire{visibility:hidden!important}body.casse #touchpad *,body.en-carte #touchpad *{visibility:hidden!important}
+/* voiture detruite */
+#refaire{position:fixed;left:50%;top:54%;transform:translateX(-50%);z-index:8;display:flex;flex-direction:column;gap:10px;align-items:stretch}#refaire[hidden],#refaire [hidden]{display:none}
+#refaire button{min-height:54px;padding:0 30px;border:0;border-radius:3px;background:#D93012;color:#fff;font:800 19px/1.1 var(--texte);font-stretch:112%;cursor:pointer;white-space:nowrap}#refaire button+button{background:#fff;color:var(--encre);font-size:16px;min-height:46px}#refaire button:hover{background:var(--encre);color:#fff}
+#fps{position:fixed;z-index:7;left:50%;bottom:4px;transform:translateX(-50%);color:#fff;font:700 13px/1 var(--texte);font-variant-numeric:tabular-nums;text-shadow:var(--lisible,0 1px 3px #000);pointer-events:none;display:none}body.voir-fps:not(.modal):not(.accueil) #fps{display:block}
+
+/* ---- accueil : le garage, la voiture au centre */
+.hub{display:none}
+body.touch .menu[data-etape=voiture] .hub{display:block}
+body.touch .menu[data-etape=voiture] .route-pas,body.touch .menu[data-etape=voiture] .fermer,body.touch .menu[data-etape=voiture] .v-voiture .actions{display:none}
+.hub .qui{position:absolute;z-index:3;left:max(24px,env(safe-area-inset-left));top:14px;display:flex;flex-direction:column;align-items:flex-start}
+.pseudo{border:0;background:none;padding:0;min-height:30px;font:850 20px/1.2 var(--texte);font-stretch:112%;color:var(--encre)}.argent{font:700 15px/1.2 var(--texte);color:var(--accent)}
+.hub .colonne{position:absolute;z-index:3;right:max(24px,env(safe-area-inset-right));top:50%;transform:translateY(-54%);display:flex;flex-direction:column;gap:8px;width:186px}
+.menu .hub .btn{min-width:0;width:100%;min-height:48px;padding:0 14px;font-size:17px}.btn-blanc{background:#fff;color:var(--encre)}.btn-blanc:hover{background:var(--encre);color:#fff}
+.rond-r{position:absolute;z-index:3;right:max(24px,env(safe-area-inset-right));top:10px;width:44px;height:44px;border:0;border-radius:50%;background:#fff;color:var(--encre);display:grid;place-items:center;padding:0}.rond-r svg{width:26px;height:26px}
+body.touch .menu[data-etape=voiture] .pas{display:grid!important;z-index:2;top:50%;width:48px;height:64px;margin-top:-52px;background:none;color:var(--encre)}body.touch .menu[data-etape=voiture] .pas svg{width:38px;height:38px}
+body.touch .menu[data-etape=voiture] .pas-g{left:14px}body.touch .menu[data-etape=voiture] .pas-d{right:calc(max(24px,env(safe-area-inset-right)) + 204px)}
+@media (max-height:560px){:root body.touch .menu[data-etape=voiture] .v-voiture{bottom:14px;grid-template-columns:auto minmax(200px,1fr) 264px;gap:0 24px}:root body.touch .menu[data-etape=voiture] .bande{display:none}}
+
+/* ---- feuilles : lieux, reglages, en ligne */
+.feuille{position:fixed;inset:0;z-index:30;display:none;flex-direction:column;background:var(--papier);color:var(--encre);font-family:var(--texte);padding:0 max(24px,env(safe-area-inset-right)) max(14px,env(safe-area-inset-bottom)) max(24px,env(safe-area-inset-left))}.feuille.ouverte{display:flex}
+.f-tete{flex:none;display:flex;align-items:center;justify-content:space-between;gap:20px;min-height:62px}.feuille h2{margin:0;font:850 26px/1.1 var(--texte);font-stretch:112%}
+.f-fermer{min-height:44px;padding:0 4px;border:0;background:none;color:var(--encre);font:700 17px/1 var(--texte)}
+.f-corps{flex:1;min-height:0;overflow:auto;-webkit-overflow-scrolling:touch}
+.f-lieux .f-corps{display:grid;grid-auto-flow:column;grid-auto-columns:min(236px,64vw);gap:14px;overflow-x:auto;overflow-y:hidden;align-content:center;margin:0 -24px;padding:0 24px}
+.lieu{display:flex;flex-direction:column;align-items:flex-start;padding:0;border:0;background:none;text-align:left;color:var(--encre)}.lieu canvas{width:100%;aspect-ratio:8/5;height:auto;border-radius:4px;background:#E4E3DA;margin-bottom:10px}.lieu b{font:800 18px/1.2 var(--texte)}.lieu span{font:500 15px/1.3 var(--texte);color:var(--gris)}.lieu:active canvas,.lieu:focus-visible canvas{outline:3px solid var(--accent)}
+.rang-r{display:grid;grid-template-columns:minmax(120px,210px) minmax(0,1fr);gap:20px;align-items:center;min-height:56px;border-top:1px solid var(--filet)}.rang-r:first-child{border-top:0}.rang-r>b{font:700 17px/1.2 var(--texte)}
+.options{display:flex;gap:6px;flex-wrap:wrap}.options button{min-height:44px;padding:0 18px;border:0;border-radius:3px;background:var(--creux);color:var(--encre);font:700 16px/1 var(--texte)}.options button[aria-checked=true]{background:var(--encre);color:#fff}
+.feuille input{width:100%;max-width:340px;min-height:46px;padding:0 14px;border:1.5px solid var(--encre);border-radius:3px;background:#fff;color:var(--encre);font:650 17px/1 var(--texte);-webkit-user-select:text;user-select:text}
+.f-ligne .f-corps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px 34px;align-content:start;padding-top:6px}.bloc-l{display:flex;flex-direction:column;gap:12px}.bloc-l>b{font:800 18px/1.2 var(--texte)}.bloc-l .btn{min-width:0;padding:0 12px;font-size:16px}.etat-l{grid-column:1/-1;min-height:24px;margin:10px 0 0;font:650 16px/1.4 var(--texte);color:var(--accent)}
+/* mots tout prets, en ligne */
+#mots{display:none}body.en-ligne #mots{display:block;position:fixed;z-index:7;left:calc(var(--g,14px) + 206px);bottom:calc(var(--b,12px) + 166px)}
+body.apied #mots{bottom:var(--b)}#mots>button{width:44px;height:44px;padding:0;border:0;border-radius:50%;background:rgba(18,19,22,.78);color:#fff;display:grid;place-items:center}#mots>button svg{width:24px;height:24px}
+#mots .l{display:none;position:absolute;left:0;bottom:50px;width:290px;grid-template-columns:1fr 1fr;gap:4px;padding:6px;background:#fff;border-radius:6px}#mots.ouverts .l{display:grid}#mots .l button{min-height:44px;border:0;border-radius:3px;background:var(--creux);color:var(--encre);font:650 15px/1.1 var(--texte)}
+body.modal #mots,body.accueil #mots,body.en-pause #mots,body.en-carte #mots,body.casse #mots,body.prepare #mots,body.en-course #mots{visibility:hidden!important}
+
+/* ---- grande carte */
+body.touch #fullmap .legend{display:none}
+#fullmap .f-fermer{position:absolute;right:max(14px,env(safe-area-inset-right));top:12px;padding:0 18px;border-radius:3px;background:var(--encre);color:#fff}
+.outils-carte{position:absolute;right:max(14px,env(safe-area-inset-right));bottom:max(14px,env(safe-area-inset-bottom));display:flex;flex-direction:column;border-radius:4px;overflow:hidden;background:#fff}.outils-carte button{width:48px;height:48px;border:0;background:none;color:var(--encre);font:700 24px/1 var(--texte);display:grid;place-items:center;padding:0}.outils-carte svg{width:24px;height:24px}
+.fiche-carte{position:absolute;left:max(14px,env(safe-area-inset-left));bottom:max(14px,env(safe-area-inset-bottom));display:flex;align-items:center;gap:10px;background:#fff;color:var(--encre);padding:10px 10px 10px 18px;border-radius:4px;max-width:calc(100vw - 110px)}.fiche-carte[hidden]{display:none}.fiche-carte b{font:750 17px/1.25 var(--texte);margin-right:8px}.fiche-carte .btn{min-height:46px;padding:0 16px;font-size:16px;white-space:nowrap}
+
+/* ---- telephone debout */
+@media (orientation:portrait) and (max-width:600px){
+  #volant{width:138px;height:138px}#manche{width:120px;height:120px}:root body.touch #tg{width:58px;height:110px}:root body.touch #tb{width:74px;height:74px;right:calc(var(--d) + 68px)}:root body.touch #tf{right:calc(var(--d) + 78px);bottom:calc(var(--b) + 84px)}:root body.touch #tn{bottom:calc(var(--b) + 122px);width:66px;height:66px}
+  #levier{right:var(--d);bottom:calc(var(--b) + 200px)}#petits{bottom:calc(var(--b) + 150px)}:root body.touch #action{bottom:calc(var(--b) + 206px);left:var(--g)}
+  .hub .colonne{left:24px;right:24px;width:auto;top:74px;transform:none}body.touch .menu[data-etape=voiture] .pas{top:58%}body.touch .menu[data-etape=voiture] .pas-g{left:8px}body.touch .menu[data-etape=voiture] .pas-d{right:8px}
+  .f-lieux .f-corps{grid-auto-flow:row;grid-template-columns:1fr 1fr;grid-auto-columns:auto;overflow-x:hidden;overflow-y:auto;align-content:start}.f-ligne .f-corps{grid-template-columns:1fr;gap:22px}.rang-r{grid-template-columns:1fr;gap:6px;padding:10px 0}
+  .fiche-carte{flex-wrap:wrap;right:74px;max-width:none}.fiche-carte b{flex-basis:100%}
+}
+@media (prefers-reduced-motion:reduce){:root body.touch #tg,:root body.touch #tb{transition:none}}
+
+/* ---- garage sombre : textes clairs poses sur l'image */
+.menu[data-etape=voiture],.menu[data-etape=depart]{--encre:#fff;--gris:#c3c7cc;--filet:rgba(255,255,255,.28);--creux:rgba(255,255,255,.14);color:#fff}
+.menu[data-etape=voiture] .btn-blanc,.menu[data-etape=voiture] .rond-r{color:#15181b}.menu[data-etape=voiture] .sous,.menu[data-etape=depart] .sous,.menu[data-etape=voiture] .argent{color:#ff7a55}
+.menu .btn.cher{background:#3a3d42;color:#fff}.non{animation:non .3s}@keyframes non{25%{transform:translateX(-7px)}75%{transform:translateX(7px)}}
+.menu[data-etape=voiture] .btn[hidden]{display:none}
+body.touch.a-acheter .hub .btn-un{display:none}body.touch.a-acheter .hub .btn-blanc{opacity:.45;pointer-events:none}body.touch.a-acheter .hub .btn-blanc:nth-child(2){opacity:1;pointer-events:auto}
+body.touch.a-acheter .menu[data-etape=voiture] .peintures{display:none}body.touch .menu[data-etape=voiture] .actions{display:none}body.touch.a-acheter .menu[data-etape=voiture] .actions{display:block;grid-area:1/3;align-self:end}body.touch.a-acheter .menu[data-etape=voiture] .actions .achat{width:100%;min-height:48px;height:48px;font-size:16px;padding:0 12px}
+/* levier seulement si on le demande ; taille des commandes */
+body.touch:not(.levier) #levier{display:none}body[data-taille=petite] #touchpad{zoom:.86}body[data-taille=grande] #touchpad{zoom:1.16}
+/* missions */
+.f-missions .f-corps{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 34px;align-content:start}
+.mission-l{display:flex;justify-content:space-between;align-items:center;gap:16px;min-height:76px;padding:10px 0;border:0;border-top:1px solid var(--filet);background:none;color:var(--encre);text-align:left}.mission-l b{display:block;font:800 18px/1.2 var(--texte)}.mission-l span{display:block;margin-top:3px;font:500 15px/1.3 var(--texte);color:var(--gris)}.mission-l i{flex:none;font:750 16px/1 var(--texte);color:var(--accent)}.mission-l i.faite{color:var(--gris)}
+@media (orientation:portrait) and (max-width:600px){.f-missions .f-corps{grid-template-columns:1fr}}
+.f-missions .f-corps{padding-right:14px}body.casse #subs{visibility:hidden!important}
+@media (max-height:560px){:root body.touch:not(.en-course) .poche{font-size:17px}}

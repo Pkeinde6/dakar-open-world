@@ -3,12 +3,13 @@ import http from 'http';
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
+import { brancher } from './en-ligne/serveur.mjs';
 
 const root = path.dirname(fileURLToPath(import.meta.url));
 const port = +process.env.PORT || 8765;
 const types = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.mjs': 'text/javascript; charset=utf-8', '.json': 'application/json', '.glb': 'model/gltf-binary', '.jpg': 'image/jpeg', '.png': 'image/png', '.css': 'text/css', '.wav': 'audio/wav', '.webp': 'image/webp' };
 
-http.createServer((req, res) => {
+const serveur = http.createServer((req, res) => {
   let p = decodeURIComponent(req.url.split('?')[0]);
   if (p === '/') p = '/index.html';
   const file = path.join(root, path.normalize(p).replace(/^(\.\.[\/\\])+/, ''));
@@ -18,4 +19,6 @@ http.createServer((req, res) => {
     res.writeHead(200, { 'Content-Type': types[path.extname(file)] || 'application/octet-stream', 'Cache-Control': 'no-cache' });
     res.end(data);
   });
-}).listen(port, () => console.log(`Dakar Open World : http://localhost:${port}`));
+});
+brancher(serveur); // mode en ligne, meme adresse
+serveur.listen(port, () => console.log(`Dakar Open World : http://localhost:${port}`));

@@ -16,6 +16,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { lireTexture } from './phares.js?v=4';
 import { peindreCar, propulseurs } from './peinture-car.js?v=7';
 
+import { creerMotVolume } from './mot-volume.js?v=1';
 export const PEINTURES = [
   { id: 'craie', nom: 'Blanc nacré', couleur: 0xf4f1ea, metalness: 0.15, roughness: 0.28, clearcoat: 1 },
   { id: 'ciment', nom: 'Gris titane', couleur: 0x7d868c, metalness: 0.75, roughness: 0.28, clearcoat: 1 },
@@ -108,11 +109,11 @@ export function creerGarage({ THREE, renderer, MODELS, CAR_CFG = {}, qualite = 1
   const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(FOV, 16 / 9, 1, 120), coul = new THREE.Color(), SORTIE = '\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n';
   // grands panneaux lumineux et sol sombre : ils dessinent les lignes des voitures blanches comme des noires
   function fabriquerEnv() { const s = new THREE.Scene(), g = new THREE.PlaneGeometry(1, 1), M = [], pan = (c, k, w, h, x, y, z) => { const m = new THREE.MeshBasicMaterial({ color: new THREE.Color(c).multiplyScalar(k), side: THREE.DoubleSide }), o = new THREE.Mesh(g, m); M.push(m); o.scale.set(w, h, 1); o.position.set(x, y, z); o.lookAt(0, 1, 0); s.add(o); };
-    s.background = new THREE.Color(0x8a8781); pan(0xffffff, 4.5, 10, 3, 0, 8, 1); pan(0xffffff, 3, 2, 7, -9, 3, 4); pan(0xfff2d8, 3, 2, 7, 9, 3, -2); pan(0xffffff, 2, 12, 2, 0, 1.6, 12); pan(0x101010, 1, 30, 30, 0, -6, 0);
+    s.background = new THREE.Color(0x1d1e21); pan(0xffffff, 3.2, 10, 3, 0, 8, 1); pan(0xdfe8ff, 2.6, 1.6, 7, -9, 3, 4); pan(0xffc9a0, 2.6, 1.6, 7, 9, 3, -2); pan(0xffffff, 1.1, 12, 1.4, 0, 1.9, 12); pan(0xff4a1c, 1.6, 12, 2.4, 0, 1.6, -11); pan(0x101010, 1, 30, 30, 0, -6, 0);
     { const gb = new THREE.PlaneGeometry(0.35, 22).rotateX(Math.PI / 2), mb = new THREE.MeshBasicMaterial({ color: new THREE.Color(0xfffdf4).multiplyScalar(6), side: THREE.DoubleSide }); M.push(mb); for (const x of [-4.2, -1.4, 1.4, 4.2]) { const o = new THREE.Mesh(gb, mb); o.position.set(x, 5.2, 0); s.add(o); } g.dispose = ((d) => () => { d(); gb.dispose(); })(g.dispose.bind(g)); } // les bandes du plafond, vues dans la carrosserie
     const pm = new THREE.PMREMGenerator(renderer), rt = pm.fromScene(s, 0.02); pm.dispose(); g.dispose(); for (const m of M) m.dispose(); return garder(rt); }
   scene.environment = fabriquerEnv().texture;
-  const cle = new THREE.DirectionalLight(0xfff1dc, 2.4); cle.position.set(-5, 9, 7); scene.add(cle);
+  const cle = new THREE.DirectionalLight(0xfff1dc, 1.7); cle.position.set(-5, 9, 7); scene.add(cle);
   // recoloration d'une carrosserie peinte dans sa texture
   const accroche = (m, recol) => { m.onBeforeCompile = (sh) => { Object.assign(sh.uniforms, recol);
       sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec3 uDe[3], uVers; uniform float uOn;\nvec2 proche(vec3 t, vec3 d) { float a = max(dot(t, d) / max(dot(d, d), 1e-4), 0.); return vec2((1. - smoothstep(.12, .26, length(t - d * a) / (length(t) + .06))) * smoothstep(.1, .3, a) * (1. - smoothstep(1.9, 2.6, a)), a); }').replace('#include <map_fragment>', `#include <map_fragment>
@@ -214,7 +215,9 @@ export function creerGarage({ THREE, renderer, MODELS, CAR_CFG = {}, qualite = 1
           else { if (n.y < -.5) f = .9; else if (n.y > .5) f = 1.; else if (abs(n.x) > .5) f = .8 - .06 * smoothstep(0., 3., -vW.z - ${ZM - 0.6}); else f = 1.;
           if (n.y < .5 && n.y > -.5) { f *= mix(.9, 1.04, smoothstep(.2, ${HP - 0.4}, y)) * (1. - .2 * exp(-y * 4.)) * (1. - .1 * smoothstep(${HP - 0.9}, ${HP}, y) * smoothstep(-.5, .5, n.z));
             if (vW.z < ${-ZM + 0.03}) { float u = vW.x / 2.6, w = fwidth(u); f *= 1. - .07 * (1. - smoothstep(0., w * 1.5, abs(fract(u + .5) - .5))); } } }
-          vec3 c = mix(vC * f, vec3(1.), led); gl_FragColor = vec4(uLin > .5 ? pow(c, vec3(2.2)) * (1. + led * 1.6) : c, 1.); }` }));
+          vec2 q = vec2(vW.x, vW.z + 1.); float pres = exp(-dot(q, q) * .035); f *= .17 + .34 * pres * (n.y < -.5 ? .5 : 1.); // garage sombre : la lumiere reste autour de la voiture
+          vec3 c = vC * f; if (vK < 2.5 && n.z > .5) c += vC * vec3(.62, .13, .05) * exp(-vW.x * vW.x * .045 - (y - 1.1) * (y - 1.1) * .32); // halo du nom sur le mur
+          c = mix(c, vec3(1.), led); gl_FragColor = vec4(uLin > .5 ? pow(c, vec3(2.2)) * (1. + led * 1.6) : c, 1.); }` }));
     salle.add(new THREE.Mesh(g, m)); for (let i = 0; i < 4; i++) { const o = new THREE.Mesh(gP, m); o.position.x = (i < 2 ? -1 : 1) * (7.8 + (i % 2) * 7.8); piliers.push(o); salle.add(o); }
     for (const [s, gk] of [[-1, gG], [1, gD]]) { const o = new THREE.Mesh(gk, m); o.scale.x = s; o.position.x = s * 6; cotes.push(o); salle.add(o); } }
   const solB = new THREE.Mesh(garder(new THREE.PlaneGeometry(80, 60).rotateX(-Math.PI / 2).translate(0, 0, 23 - ZM)), garder(new THREE.ShaderMaterial({ uniforms: { uRefl, uRes, uFort }, extensions: { derivatives: true },
@@ -229,10 +232,11 @@ export function creerGarage({ THREE, renderer, MODELS, CAR_CFG = {}, qualite = 1
         vec2 e = fwidth(vQ); float bx = abs(abs(vQ.x) - 2.65), bande = (1. - smoothstep(.06, .06 + e.x * 1.5, bx)) * (1. - smoothstep(4., 4. + e.y * 1.5, abs(vQ.y - .2)));
         c = mix(c, vec3(.93, .92, .885) * (.96 + .05 * n), bande * (.9 - .25 * step(.6, bruit(vQ * 9.))));
         vec3 r = pow(clamp(texture2D(uRefl, gl_FragCoord.xy / uRes).rgb, 0., 1.), vec3(1. / 2.2));
-        float k = uFort * (.85 + .15 * n); gl_FragColor = vec4(mix(c, r, k), 1.); }` })));
+        float pres = exp(-dot(vQ, vQ) * .045); c *= .13 + .36 * pres; float k = uFort * (.85 + .15 * n) * 1.25; gl_FragColor = vec4(mix(c, r, k), 1.); }` })));
   salle.add(solB);
   const mFlouC = garder(new THREE.ShaderMaterial({ uniforms: { t: { value: null }, d: { value: new THREE.Vector2() } }, vertexShader: mFlou.vertexShader, depthTest: false, depthWrite: false,
     fragmentShader: 'uniform sampler2D t; uniform vec2 d; varying vec2 vUv; void main() { vec3 s = vec3(0.); float p = 0.; for (int i = -6; i <= 6; i++) { float w = exp(-float(i * i) / 14.); s += texture2D(t, vUv + d * float(i)).rgb * w; p += w; } gl_FragColor = vec4(s / p, 1.); }' }));
+  const volume = creerMotVolume({ THREE, scene });
   let rS = null, rR = null, rB = null; const QR = qualite > 0 ? 0.5 : 0.34;
   function peindreSalle() {
     // 1. la salle et la voiture en miroir sous le sol, petite image floutée
@@ -259,7 +263,7 @@ export function creerGarage({ THREE, renderer, MODELS, CAR_CFG = {}, qualite = 1
     act = e; scene.add(e.g); e.g.visible = true; x = vif ? 8.5 * Math.sign(sens) : 0; vx = vif ? -9 * Math.sign(sens) : 0; cap = REPOS + (vif ? 0.4 * Math.sign(sens) : 0); capV = 0; oisif = 0; uS.uOmbre.value = e.ombre.texture; uS.uDim.value.set(e.T.x / 2, e.T.z / 2); return true;
   }
   function maj(dt) {
-    if (dort) return; dt = Math.min(dt, 0.05); oisif += dt; apparait = Math.min(1, apparait + dt / 0.28); mCopie.uniforms.uMot.value = calme.matches ? 1 : apparait * apparait * (3 - 2 * apparait);
+    if (dort) return; dt = Math.min(dt, 0.05); oisif += dt; apparait = Math.min(1, apparait + dt / 0.28); mCopie.uniforms.uMot.value = volume.mot ? 0 : calme.matches ? 1 : apparait * apparait * (3 - 2 * apparait); volume.monter(calme.matches ? 1 : 1 - (1 - apparait) ** 3);
     const f = 9.5, n = 4, h = dt / n; for (let i = 0; i < n; i++) { vx += (-x * f * f - vx * 2 * 0.86 * f) * h; x += vx * h; } // ressort presque critique : vif, un léger dépassement
     if (oisif > 4 && !calme.matches && Math.abs(capV) < 0.35) capV += (0.1 - capV) * Math.min(1, dt * 0.8); else capV *= Math.exp(-dt * 2.6); cap += capV * dt; if (Math.abs(x) > 0.02) cap += (REPOS - cap) * Math.min(1, dt * 7);
     if (act) { const g = act.g; g.position.x = x; g.rotation.y = cap; for (const r of act.roues) { r.rotation.x = x * 1.6 * Math.sign(Math.sin(cap) || 1); if (r.userData.roue.av) r.rotation.y = 0.16; } }
@@ -274,30 +278,31 @@ export function creerGarage({ THREE, renderer, MODELS, CAR_CFG = {}, qualite = 1
     const q = 1 - 2 * Math.min(B.sol - 0.02, motB ? motB.b + 0.004 : B.sol - 0.052) + e[9]; if (q < -1e-4) salle.position.z = ZM - Math.min(14, Math.max(3.6, -YEUX * e[5] / q - D));
     // les piliers encadrent le mot, sans passer derrière lui
     const Dm = D + ZM - salle.position.z; salle.scale.y = motB ? Math.min(2.6, Math.max(1, (YEUX + (1 - 2 * (motB.h - 0.035) + e[9]) * Dm / e[5]) / (HP - 0.5))) : 1; // le plafond et sa poutre restent au-dessus du mot
+    if (motB && volume.mot) { const z = Math.max(-(Math.hypot(T.z, T.x) / 2 + 0.25), salle.position.z - ZM + 0.5), Dz = D - z, X = (f) => ((2 * f - 1) + e[8]) * Dz / e[0]; volume.placer(X(motB.g), X(motB.d), Math.max(0.6, YEUX + (1 - 2 * motB.h + e[9]) * Dz / e[5]), z); }
     for (let i = 0; i < 4; i++) { const s = i < 2 ? -1 : 1, fx = motB ? (s < 0 ? motB.g - 0.012 : motB.d + 0.012) : 0.5 + s * 0.45, xv = ((2 * fx - 1) + e[8]) * Dm / e[0]; const bord = Math.max(2.4, s * xv); if (i % 2) cotes[i >> 1].position.x = s * bord; piliers[i].position.x = s * (bord + 3.5 + (i % 2) * 7.8); } }
   const tz = new THREE.Vector2(), file = []; let ms = null, mv = null, attenteV = 0;
   const surEcran = (texture, uni) => { plein.material = mCopie; mCopie.uniforms.t.value = texture; mCopie.uniforms.uUni.value = uni; renderer.setRenderTarget(null); renderer.render(sF, cO); plein.material = mFlou; };
   // vignettes du menu : chaque voiture est rendue une fois dans un coin du canevas, copiée, puis l'image normale la recouvre dans la même trame
   function photo() { if (!file.length || ++attenteV % 4) return; const { id, cv } = file.shift(); let e = cache.get(id); if (!e) { e = preparer(id); if (!e) return; cache.set(id, e); } if (!mv) mv = garder(new THREE.WebGLRenderTarget(cv.width, cv.height, { type: THREE.HalfFloatType, samples: 4 }));
-    const tnt = teinte, dedans = e.g.parent === scene, r = e.g.rotation.y, px = e.g.position.x, vu = act && act.g.visible, vs = sortie && sortie.g.visible, o0 = uS.uOmbre.value, d0 = uS.uDim.value.clone(), v0 = uS.uVoit.value.clone(); teinte = null; appliquer(e); if (act) act.g.visible = false; if (sortie) sortie.g.visible = false; if (!dedans) scene.add(e.g); e.g.visible = true; e.g.position.x = 0; e.g.rotation.y = REPOS;
+    const tnt = teinte, dedans = e.g.parent === scene, r = e.g.rotation.y, px = e.g.position.x, vu = act && act.g.visible, vs = sortie && sortie.g.visible, o0 = uS.uOmbre.value, d0 = uS.uDim.value.clone(), v0 = uS.uVoit.value.clone(); teinte = null; appliquer(e); const vm = volume.G.visible; volume.G.visible = false; if (act) act.g.visible = false; if (sortie) sortie.g.visible = false; if (!dedans) scene.add(e.g); e.g.visible = true; e.g.position.x = 0; e.g.rotation.y = REPOS;
     uS.uOmbre.value = e.ombre.texture; uS.uDim.value.set(e.T.x / 2, e.T.z / 2); uS.uVoit.value.set(0, 0, Math.sin(REPOS), Math.cos(REPOS)); const c = new THREE.PerspectiveCamera(12, cv.width / cv.height, 1, 90), H = e.g.userData.haut || e.T.y, l = Math.max((e.T.z * 0.84 + e.T.x * 0.5) * 1.32, H * 1.3 * c.aspect), d = l / (2 * Math.tan(6 * Math.PI / 180) * c.aspect); c.position.set(0, 1.05, d); c.lookAt(0, 1.05, 0); c.setViewOffset(100, 100, 0, (1.05 - H * 0.5) / (l / c.aspect) * 100, 100, 100); scene.updateMatrixWorld();
     renderer.setClearColor(0x000000, 0); renderer.setRenderTarget(mv); renderer.render(scene, c); const p = renderer.getPixelRatio(), s = renderer.domElement; // fond transparent : la vignette est posée une fois sur blanc, une fois sur noir ; l'écart donne la transparence de chaque point
     const lire = (b) => { mCopie.uniforms.uBlanc.value = b; renderer.setViewport(0, 0, cv.width / p, cv.height / p); surEcran(mv.texture, 1); renderer.setViewport(0, 0, s.width / p, s.height / p); const q = cv.getContext('2d', { willReadFrequently: true }); q.clearRect(0, 0, cv.width, cv.height); q.drawImage(s, 0, s.height - cv.height, cv.width, cv.height, 0, 0, cv.width, cv.height); return q.getImageData(0, 0, cv.width, cv.height); };
     const imB = lire(1), imN = lire(0), pb = imB.data, pn = imN.data; mCopie.uniforms.uBlanc.value = 1; for (let i = 0; i < pb.length; i += 4) { const a = Math.max(0, Math.min(255, 255 - (pb[i] - pn[i] + pb[i + 1] - pn[i + 1] + pb[i + 2] - pn[i + 2]) / 3)); pb[i + 3] = a; if (a > 0) { const k = 255 / a; pb[i] = Math.min(255, pn[i] * k); pb[i + 1] = Math.min(255, pn[i + 1] * k); pb[i + 2] = Math.min(255, pn[i + 2] * k); } }
     cv.getContext('2d').putImageData(imB, 0, 0); cv.style.mixBlendMode = 'normal'; cv.classList.add('la');
-    e.g.position.x = px; e.g.rotation.y = r; if (!dedans) scene.remove(e.g); if (act) act.g.visible = vu; if (sortie) sortie.g.visible = vs; uS.uOmbre.value = o0; uS.uDim.value.copy(d0); uS.uVoit.value.copy(v0); teinte = tnt; if (act) appliquer(act); if (sortie) appliquer(sortie); }
+    e.g.position.x = px; e.g.rotation.y = r; if (!dedans) scene.remove(e.g); volume.G.visible = vm; if (act) act.g.visible = vu; if (sortie) sortie.g.visible = vs; uS.uOmbre.value = o0; uS.uDim.value.copy(d0); uS.uVoit.value.copy(v0); teinte = tnt; if (act) appliquer(act); if (sortie) appliquer(sortie); }
   // où le mot est dessiné, en fraction de l'écran : { g, d, h, b } (gauche, droite, haut, bas) ; null s'il n'y a pas de mot
-  const cvM = document.createElement('canvas'); cvM.width = 160; cvM.height = 90; let motB = null;
+  const cvM = document.createElement('canvas'); cvM.width = 160; cvM.height = 90; let motB = null, motJ = null;
   function boiteMot() { const g = cvM.getContext('2d', { willReadFrequently: true }); g.clearRect(0, 0, 160, 90); g.drawImage(cvF, 0, 0, 160, 90); const d = g.getImageData(0, 0, 160, 90).data; let x0 = 160, x1 = -1, y1 = -1;
     let y0 = 90; for (let y = 0; y < 90; y++) for (let x = 0; x < 160; x++) if (d[(y * 160 + x) * 4 + 3] > 40) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y > y1) y1 = y; if (y < y0) y0 = y; } return x1 < 0 ? null : { g: x0 / 160, d: (x1 + 1) / 160, b: (y1 + 1) / 90, h: y0 / 90 }; }
   function rendre() {
     if (!act || dort) return; const e0 = renderer.toneMappingExposure, t0 = renderer.toneMapping, o0 = renderer.shadowMap.autoUpdate, c0 = renderer.autoClear, cib0 = renderer.getRenderTarget(), cc = renderer.getClearColor(coul).getHex(), ca = renderer.getClearAlpha(); renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1; renderer.shadowMap.autoUpdate = false; renderer.autoClear = true;
     renderer.getDrawingBufferSize(tz); if (tz.x !== larg || tz.y !== haut) { larg = tz.x; haut = tz.y; aRefaire = true; if (ms) ms.dispose(); ms = new THREE.WebGLRenderTarget(larg, haut, { type: THREE.HalfFloatType, samples: 4 }); for (const r of [rS, rR, rB]) if (r) r.dispose(); rS = new THREE.WebGLRenderTarget(larg, haut, { samples: qualite > 0 ? 4 : 2, depthBuffer: true }); const lr = Math.max(2, larg * QR | 0), hr = Math.max(2, haut * QR | 0); rR = new THREE.WebGLRenderTarget(lr, hr, { type: THREE.HalfFloatType }); rB = new THREE.WebGLRenderTarget(lr, hr, { type: THREE.HalfFloatType, depthBuffer: false }); mCopie.uniforms.uSalle.value = rS.texture; }
-    if (aRefaire) { aRefaire = false; if (cvF.width !== larg || cvF.height !== haut) { cvF.width = larg; cvF.height = haut; tF.dispose(); } const g = cvF.getContext('2d'); g.clearRect(0, 0, larg, haut); if (dessin) dessin(g, larg, haut, larg / innerWidth); tF.needsUpdate = true; motB = boiteMot(); }
+    if (aRefaire) { aRefaire = false; if (cvF.width !== larg || cvF.height !== haut) { cvF.width = larg; cvF.height = haut; tF.dispose(); } const g = cvF.getContext('2d'); g.clearRect(0, 0, larg, haut); if (dessin) dessin(g, larg, haut, larg / innerWidth); tF.needsUpdate = true; motB = motJ || boiteMot(); }
     photo(); placer(larg / haut); peindreSalle(); scene.updateMatrixWorld(); renderer.setClearColor(0x000000, 0); renderer.setRenderTarget(ms); renderer.render(scene, camera); surEcran(ms.texture, 0);
     renderer.setRenderTarget(cib0); renderer.setClearColor(cc, ca); renderer.toneMappingExposure = e0; renderer.toneMapping = t0; renderer.shadowMap.autoUpdate = o0; renderer.autoClear = c0;
   }
-  function liberer() { for (const e of cache.values()) { scene.remove(e.g); e.ombre.dispose(); for (const m of e.mats) m.dispose(); } cache.clear(); act = sortie = null; if (ms) ms.dispose(); for (const r of [rS, rR, rB]) if (r) r.dispose(); salle.clear(); for (const o of aLiberer) o.dispose(); aLiberer.length = 0; scene.clear(); }
+  function liberer() { for (const e of cache.values()) { scene.remove(e.g); e.ombre.dispose(); for (const m of e.mats) m.dispose(); } cache.clear(); act = sortie = null; volume.liberer(); if (ms) ms.dispose(); for (const r of [rS, rR, rB]) if (r) r.dispose(); salle.clear(); for (const o of aLiberer) o.dispose(); aLiberer.length = 0; scene.clear(); }
   return { vignette(id, cv) { file.push({ id, cv }); }, montrer, peindre(c) { teinte = teinteDe(c); if (act) appliquer(act); }, peignable: (id) => { if (!MODELS[id] || LIVREE.test(id)) return false; let e = cache.get(id); if (!e) { e = preparer(id); cache.set(id, e); } return e.peints.length > 0; },
-    tourner(d) { oisif = 0; capV = capV * 0.55 + d * 0.0065 * 60 * 0.45; cap += d * 0.0065 * 0.55; }, cadrer(o = {}) { Object.assign(C, o); }, fond(f, vif = true) { dessin = f; aRefaire = true; if (vif) apparait = 0; }, dormir(on) { dort = !!on; }, maj, rendre, liberer, get voiture() { return act && act.id; }, scene, salle, camera };
+    tourner(d) { oisif = 0; capV = capV * 0.55 + d * 0.0065 * 60 * 0.45; cap += d * 0.0065 * 0.55; }, cadrer(o = {}) { Object.assign(C, o); }, mot(t, boite) { volume.ecrire(t); motJ = boite; }, fond(f, vif = true) { dessin = f; aRefaire = true; if (vif) apparait = 0; }, dormir(on) { dort = !!on; }, maj, rendre, liberer, get voiture() { return act && act.id; }, scene, salle, camera };
 }

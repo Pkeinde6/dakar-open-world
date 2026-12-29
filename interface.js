@@ -6,7 +6,6 @@ import { motSVG, cadreMot, dessinerMot, policePrete } from './grand-mot.js?v=2';
 //   creerChargement()                 ouverture : l'affiche DAKAR prend sa couleur avec la progression, puis devient l'accueil
 //   creerUI({ circuits, voitures, cote, record, demarrer, fermer, garage, peintures })   menu, course, résultats
 //   creerHUD({ eau, rues })           compteur, carte ronde, ville, aide des commandes
-//   creerTactile({ keys, reveil })    commandes au doigt
 // dessinerCarte(ctx, o) est exportée seule pour qui veut dessiner la carte ailleurs.
 
 const SVG = 'http://www.w3.org/2000/svg', $ = (id) => document.getElementById(id);
@@ -90,10 +89,11 @@ function faiseurDePlans(circuits, cote) {
 }
 
 // ================================================================ Menu, course, résultats
-export function creerUI({ circuits, voitures, cote, record, demarrer, fermer, garage = null, peintures = PEINTURES }) {
+export function creerUI({ circuits, voitures, cote, record, demarrer, fermer, garage = null, peintures = PEINTURES, boutique = null }) {
   const ETAPES = ['voiture', 'circuit', 'depart'], plan = faiseurDePlans(circuits, cote);
   const etat = { voiture: voitures[0] && voitures[0].id, circuit: circuits[0] && circuits[0].id, niveau: 'normal', heure: 'jour', peinture: null };
   try { const s = JSON.parse(localStorage.getItem('dow-choix')); if (s) for (const k in etat) if (s[k] != null) etat[k] = s[k]; } catch (e) { }
+  if (boutique && !boutique.a(etat.voiture)) { const v = voitures.find((q) => q.id === 'audis4') || voitures.find((q) => boutique.a(q.id)); if (v) { etat.voiture = v.id; etat.peinture = null; } } // on ouvre toujours sur une voiture a soi
   const garder = () => { try { localStorage.setItem('dow-choix', JSON.stringify(etat)); } catch (e) { } };
   const voiture = () => voitures.find((v) => v.id === etat.voiture) || voitures[0], circuit = () => circuits.find((c) => c.id === etat.circuit) || circuits[0];
   let etape = 'voiture';
@@ -125,7 +125,7 @@ export function creerUI({ circuits, voitures, cote, record, demarrer, fermer, ga
   for (const [k, nom] of donnees(voitures.reduce((a, v) => donnees(v).length > donnees(a).length ? v : a, voitures[0]))) { const b = el('div', 'jauge'), dt = el('dt', '', nom), val = el('b'), dd = el('dd'), i = el('i'); dt.append(val); dd.append(i); b.append(dt, dd); jauges.append(b); lignes.set(k, { b, val, i }); }
   const blocP = el('div'), nomP = el('p', 'nom-peinture'), nomPb = el('b'), pastilles = el('div', 'peintures'); nomP.append('Peinture : ', nomPb); pastilles.setAttribute('role', 'radiogroup'); pastilles.setAttribute('aria-label', 'Peinture');
   const teintes = [{ id: null, nom: 'd’origine', couleur: null }, ...peintures.slice(0, 8)].map((p) => { const b = bouton('peinture', null, () => peindre(p.id, true)), i = el('i', p.id ? '' : 'origine'); b.setAttribute('role', 'radio'); b.setAttribute('aria-label', p.id ? p.nom : 'Peinture d’origine'); if (p.id) i.style.background = '#' + p.couleur.toString(16).padStart(6, '0'); b.append(i); pastilles.append(b); return { p, b }; });
-  blocP.append(nomP, pastilles); const regl = el('div', 'reglages'), actV = el('div', 'actions'); regl.append(jauges, blocP); actV.append(bouton('btn btn-un', 'Choisir le circuit', () => aller('circuit'))); const bande = el('div', 'bande'); bande.setAttribute('role', 'radiogroup'); bande.setAttribute('aria-label', 'Voiture');
+  blocP.append(nomP, pastilles); const regl = el('div', 'reglages'), actV = el('div', 'actions'); regl.append(jauges, blocP); const bChoix = bouton('btn btn-un', 'Choisir le circuit', () => aller('circuit')), bAchat = bouton('btn btn-un achat', '', acheter); bAchat.hidden = true; actV.append(bChoix, bAchat); const bande = el('div', 'bande'); bande.setAttribute('role', 'radiogroup'); bande.setAttribute('aria-label', 'Voiture');
   const vignettes = voitures.map((v) => { const b = bouton('', null, () => { const s = voitures.indexOf(v) - voitures.indexOf(voiture()); if (s) { etat.voiture = v.id; montrerVoiture(Math.sign(s)); } }), cv = el('canvas'); cv.width = 260; cv.height = 150; b.setAttribute('role', 'radio'); b.setAttribute('aria-label', v.nom); b.title = v.nom; b.append(cv); bande.append(b); return { v, b, cv, fait: false }; });
   function placerBande() { requestAnimationFrame(() => { const o = vignettes.find((q) => q.v === voiture()); if (o) bande.scrollLeft = o.b.offsetLeft - bande.clientWidth / 2 + o.b.offsetWidth / 2; }); }
   function photographier() { if (garage && garage.vignette) for (const o of vignettes) if (!o.fait) { o.fait = true; garage.vignette(o.v.id, o.cv); } }
@@ -149,8 +149,11 @@ export function creerUI({ circuits, voitures, cote, record, demarrer, fermer, ga
   function montrerVoiture(sens) {
     const v = voiture(); etat.voiture = v.id; radio(vignettes, (o) => o.v === v, bande.contains(document.activeElement)); placerBande(); photographier(); ecrire(nomV, v.nom.replace(/-/g, '-\u2060')); /* « e-tron » ne se coupe pas au tiret */ ecrire(sousV, v.classe === 'desert' ? 'Machine du désert' : v.classe === 'rallye' ? 'Véhicule de rallye' : 'Voiture de route');
     const ds = new Map(donnees(v).map((x) => [x[0], x])); for (const [k, l] of lignes) { const x = ds.get(k); l.b.style.visibility = x ? '' : 'hidden'; if (!x) continue; const [a, z] = extremes[k] || [0, 1], n = x[2] === -99 ? 0 : z > a ? (x[2] - a) / (z - a) : 1; ecrire(l.val, x[3] ?? `${Math.round(1 + 9 * n)} sur 10`); l.i.style.transform = `scaleX(${(x[2] === -99 ? 0.1 : 0.2 + 0.8 * n).toFixed(3)})`; }
-    if (garage) garage.montrer(v.id, sens); cadrer(); const ok = !garage || !garage.peignable || garage.peignable(v.id); for (const t of teintes) t.b.disabled = !ok && t.p.id !== null; blocP.style.display = ok ? '' : 'none'; if (menuOuvert()) garder();
+    if (garage) garage.montrer(v.id, sens); cadrer(); const ok = !garage || !garage.peignable || garage.peignable(v.id); for (const t of teintes) t.b.disabled = !ok && t.p.id !== null; blocP.style.display = ok ? '' : 'none'; prixDe(); if (menuOuvert()) garder();
   }
+  const aMoi = () => !boutique || boutique.a(voiture().id);
+  function prixDe() { if (!boutique) return; const v = voiture(), ok = aMoi(); document.body.classList.toggle('a-acheter', !ok); bChoix.hidden = !ok; bAchat.hidden = ok; if (ok) return; const m = boutique.manque(v.id); ecrire(bAchat, `Acheter, ${boutique.texte(boutique.prix(v.id))}`); classe(bAchat, 'cher', m > 0); ecrire(sousV, m > 0 ? `Il te manque ${boutique.texte(m)}` : 'Tu peux l’acheter'); }
+  function acheter() { const v = voiture(); if (!boutique.acheter(v.id)) { classe(tetV, 'non', false); void tetV.offsetWidth; classe(tetV, 'non', true); return; } boutique.change(); montrerVoiture(0); }
   function changer(pas) { const i = voitures.indexOf(voiture()); etat.voiture = voitures[(i + pas + voitures.length) % voitures.length].id; montrerVoiture(pas); }
   function peindre(id, focus) { const t = teintes.find((q) => q.p.id === id) || teintes[0]; etat.peinture = t.p.id; radio(teintes, (o) => o === t, focus && pastilles.contains(document.activeElement)); ecrire(nomPb, t.p.nom.toLowerCase()); if (garage) garage.peindre(t.p.id === null ? null : peintures === PEINTURES ? t.p.couleur : t.p.id); if (menuOuvert()) garder(); }
   function choisirCircuit(id, focus) { if (!circuits.some((c) => c.id === id)) id = circuits[0].id; etat.circuit = id; radio(choixC, (o) => o.c.id === id, focus); const o = choixC.find((q) => q.c.id === id); if (focus) o.b.scrollIntoView({ block: 'nearest' }); ecrire(texteC, o.c.texte || ''); ecrire(longC, trajet(o.c)); { const t = record ? record(id) : null; ecrire(recC, t == null ? '' : `Record ${duree(t)}`); } if (etape === 'circuit') tracer(); if (menuOuvert()) garder(); }
@@ -159,13 +162,13 @@ export function creerUI({ circuits, voitures, cote, record, demarrer, fermer, ga
   // La voiture se pose juste au-dessus du volet, devant le mot : tout se mesure sur la page, a toutes les tailles
   let fondVu = '';
   function cadrer() {
-    if (!menuOuvert()) return; if (etape === 'circuit') { tracer(); return; } if (!garage) return; const W = innerWidth, H = innerHeight, v = etape === 'depart' ? vD : vV, r = v.getBoundingClientRect(), m = r.left, y0 = route.getBoundingClientRect().bottom + H * 0.022, solY = r.top - H * 0.045, mot = motDe(etape === 'depart' ? circuit() : voiture());
-    if (r.width < 9) return; const h = Math.max(40, solY - H * 0.06 - y0), l = Math.min(r.width, h * 3.4); garage.cadrer({ x: 0.5, sol: solY / H, largeur: Math.min(0.62, Math.min(r.width, h * 2.2) / W), haut: Math.max(0.12, (h * 0.8 + H * 0.06) / H) });
-    const cle = [mot, W, H, y0 | 0, h | 0].join(); if (cle === fondVu) return; const neuf = !fondVu.startsWith(mot + ','); fondVu = cle; garage.fond((g, w, hh, k) => { const c = cadreMot(mot, l, h); dessinerMot(g, mot, (W - c.l) / 2 * k, (y0 + (h - c.h) * 0.6) * k, c.l * k, c.h * k); }, neuf);
+    if (!menuOuvert()) return; if (etape === 'circuit') { tracer(); return; } if (!garage) return; let W = innerWidth, H = innerHeight, v = etape === 'depart' ? vD : vV, r = v.getBoundingClientRect(), m = r.left, y0 = route.getBoundingClientRect().bottom + H * 0.022, solY = r.top - H * 0.045, mot = motDe(etape === 'depart' ? circuit() : voiture());
+    if (r.width < 9) return; const tel = etape === 'voiture' && document.querySelector('.hub .colonne'), cb = tel && tel.offsetParent ? tel.getBoundingClientRect() : null, debout = H > W; if (cb) y0 = debout ? cb.bottom + 12 : 66; const libre = cb && !debout ? cb.left - 14 - m : r.width, cx = cb && !debout ? m + libre / 2 : W / 2, h = Math.max(40, solY - H * 0.06 - y0), l = Math.min(libre, h * 3.4); garage.cadrer({ x: cx / W, sol: solY / H, largeur: Math.min(0.62, Math.min(libre * (cb ? 0.86 : 1), h * (cb ? 2.7 : 2.2)) / W), haut: Math.max(0.12, (h * 0.8 + H * 0.06) / H) });
+    const cle = [mot, W, H, y0 | 0, h | 0, cx | 0].join(); if (cle === fondVu) return; const neuf = !fondVu.startsWith(mot + ','); fondVu = cle; { const c = cadreMot(mot, l, h); garage.mot?.(mot, { g: (cx - c.l / 2) / W, d: (cx + c.l / 2) / W, h: (y0 + (h - c.h) * 0.6) / H, b: (y0 + (h - c.h) * 0.6 + c.h) / H }); } garage.fond((g, w, hh, k) => { const c = cadreMot(mot, l, h); dessinerMot(g, mot, (cx - c.l / 2) * k, (y0 + (h - c.h) * 0.6) * k, c.l * k, c.h * k); }, neuf);
   }
   policePrete.then(() => { fondVu = ''; cadrer(); });
   function aller(e) {
-    const avant = ETAPES.indexOf(etape), i = ETAPES.indexOf(e); etape = e; menu.dataset.etape = e; if (e === 'voiture') placerBande(); 
+    if (e !== 'voiture' && !aMoi()) { if (etape === 'voiture') { acheter(); return; } } const avant = ETAPES.indexOf(etape), i = ETAPES.indexOf(e); etape = e; menu.dataset.etape = e; if (e === 'voiture') placerBande(); 
     jalons.forEach((b, k) => { classe(b, 'fait', k < i); if (k === i) b.setAttribute('aria-current', 'step'); else b.removeAttribute('aria-current'); });
     if (garage) garage.dormir(e === 'circuit'); if (e === 'circuit') { choisirCircuit(etat.circuit); choixC.find((o) => o.c.id === etat.circuit).b.scrollIntoView({ block: 'nearest' }); }
     if (e === 'depart') { const c = circuit(); ecrire(nomD, c.nom); ecrire(sousD, `${voiture().nom}, ${trajet(c).toLowerCase()}`); }
@@ -329,24 +332,4 @@ export function creerHUD({ eau = null, rues = null, regimes = 6 } = {}) {
   function aide(on = !ai.classList.contains('ouvert')) { if (on) classe(ai, 'sombre', ($('loading') || {}).hidden !== false); if (on) avantAide = document.activeElement; ai.classList.toggle('ouvert', on); if (on) { ai.scrollTop = 0; bo.querySelector('button').focus({ preventScroll: true }); } else { document.activeElement?.blur(); if (avantAide && avantAide.closest?.('#loading,.pause')) avantAide.focus({ preventScroll: true }); avantAide = null; } }
   addEventListener('keydown', (e) => { const o = ai.classList.contains('ouvert'); if (o) { if (e.code === 'KeyI' || e.code === 'Escape') { e.stopImmediatePropagation(); e.preventDefault(); aide(false); } else if (e.code === 'Tab') e.preventDefault(); return; } if (e.code === 'KeyI' && !e.repeat && !e.ctrlKey && !e.metaKey && !document.body.classList.contains('modal') && ($('loading') || {}).hidden !== false) aide(true); }, true);
   return { compteur, carte, recherche, mission, get infos() { return infos; }, heure, argent, adresse, itineraire, aide };
-}
-
-// ================================================================ Tactile
-export function creerTactile({ keys, reveil, actif = () => true }) {
-  document.body.classList.add('touch'); const pad = el('div'); pad.id = 'touchpad'; pad.setAttribute('role', 'group'); pad.setAttribute('aria-label', 'Commandes au doigt');
-  const icone = (vb, ...D) => { const s = svg('svg', { viewBox: vb, 'aria-hidden': 'true' }); for (const [d, plein, ep] of D) svg('path', { d, fill: plein ? 'currentColor' : 'none', stroke: plein ? 'none' : 'currentColor', 'stroke-width': ep || 2.4, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }, s); return s; };
-  const avec = (ic, mot) => { const f = document.createDocumentFragment(); f.append(ic, el('span', 'mot', mot)); return f; };
-  const GAZ = icone('0 0 32 44', ['M9 3h14a4 4 0 0 1 4 4.300l-1.600 28A5 5 0 0 1 20.400 40h-8.800a5 5 0 0 1-5-4.700L5 7.300A4 4 0 0 1 9 3z'], ['M11.500 11h9M11.800 17.500h8.400M12.100 24h7.800M12.400 30.500h7.200']), FREIN = icone('0 0 40 32', ['M7 4h26a4 4 0 0 1 4 4.400l-1.400 14a5 5 0 0 1-5 4.600H9.400a5 5 0 0 1-5-4.600L3 8.400A4 4 0 0 1 7 4z'], ['M12 10.500v10M20 10.500v10M28 10.500v10']);
-  const FLAMME = icone('0 0 32 40', ['M17.500 1.500c1.500 7.200 10.500 11 10.500 21.500 0 8.500-5.600 14.500-12 14.500S4 32 4 24.500C4 19 7 16 8.500 12.500c1.800 1.600 2.600 3.300 2.800 5.300C15.500 14.500 18 8.500 17.500 1.500zM16.300 21c-3.600 3-5 5.400-5 8.300 0 3 2.100 5 4.800 5s4.800-2 4.800-5.200c0-2.900-2-5-4.600-8.100z', 1]);
-  for (const [id, quoi, code, nom] of [['tl', chevron(-1), 'ArrowLeft', 'Gauche'], ['tr', chevron(1), 'ArrowRight', 'Droite'], ['tb', avec(FREIN, 'Frein'), 'ArrowDown', 'Frein'], ['tg', avec(GAZ, 'Gaz'), 'ArrowUp', 'Gaz'], ['tn', avec(FLAMME, 'Nitro'), 'ShiftLeft', 'Nitro']]) {
-    const b = bouton('tb'); b.id = id; b.append(quoi); if (nom) b.setAttribute('aria-label', nom); pad.append(b);
-    const on = (v) => (e) => { e.preventDefault(); keys[code] = v; b.classList.toggle('on', v); if (v && reveil) reveil(); }; b.addEventListener('pointerdown', on(true)); for (const ev of ['pointerup', 'pointercancel', 'pointerleave']) b.addEventListener(ev, on(false)); b.addEventListener('contextmenu', (e) => e.preventDefault());
-  }
-  // toucher l'ecran hors des boutons : nitro. La couche passe sous les boutons et la pause ; 12 px de marge morte autour d'eux
-  const zone = el('div'), doigts = new Set(); zone.id = 'zonenitro'; zone.setAttribute('aria-hidden', 'true');
-  const pres = (x, y) => [...document.querySelectorAll('.tb,#btpause,#action')].some((b) => { const r = b.getBoundingClientRect(); return r.width && x > r.left - 12 && x < r.right + 12 && y > r.top - 12 && y < r.bottom + 12; });
-  zone.addEventListener('pointerdown', (e) => { e.preventDefault(); if (!actif() || pres(e.clientX, e.clientY)) return; doigts.add(e.pointerId); try { zone.setPointerCapture(e.pointerId); } catch (_) { } keys.ShiftLeft = true; if (reveil) reveil(); });
-  const lever = (e) => { if (doigts.delete(e.pointerId) && !doigts.size && !$('tn').classList.contains('on')) keys.ShiftLeft = false; };
-  for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture']) zone.addEventListener(ev, lever); zone.addEventListener('contextmenu', (e) => e.preventDefault());
-  document.body.append(zone, pad); return pad;
 }
