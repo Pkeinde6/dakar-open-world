@@ -1,6 +1,13 @@
 // Credits des modeles 3D, lus dans les fichiers models/*.glb (asset.extras) : [titre, auteur, page d'origine, licence CC 4.0]
 export const CREDITS = [
   ["FREE Concept Car 002 a 051 (treize voitures, allegees)", "Unity Fan", "https://sketchfab.com/unityfan777", "CC0"],
+  ["Lamborghini Centenario (allegee)", "SDC PERFORMANCE", "https://sketchfab.com/3d-models/f70732dbd53c4c9daef0b9904d51dd5a", "BY"],
+  ["Lamborghini Aventador SVJ (allegee)", "SDC PERFORMANCE", "https://sketchfab.com/3d-models/784e4656aca649cca55d6b18740a19b2", "BY"],
+  ["Audi R8 (allegee)", "wallon", "https://sketchfab.com/3d-models/e17e438f076f4427a58d93aa779edaed", "BY"],
+  ["Corvette C8 (allegee)", "Hari Prasath R", "https://sketchfab.com/3d-models/790c40ccff6843eab0b7b4bd18421ff8", "BY"],
+  ["Koenigsegg One Pro (allegee)", "Allay Design", "https://sketchfab.com/3d-models/26d50f742f3241f5a36081d93205c764", "BY"],
+  ["Mustang GT500 (allegee)", "Jiaxing", "https://sketchfab.com/3d-models/0eaa7a16796540f29461ddae05ecdeb3", "BY"],
+  ["V12 Goblin (allegee)", "ollitei", "https://sketchfab.com/3d-models/0a20e49ad5774d778567cb5c3f345786", "BY"],
   ["2000 Audi S4", "OUTPISTON", "https://sketchfab.com/3d-models/2000-audi-s4-9ce3220522c547eba9d36ca7a37699c3", "BY-NC-SA"],
   ["BMW E30 Low Poly – Classic Game Ready 3D Model", "KidBi-Gaming", "https://sketchfab.com/3d-models/bmw-e30-low-poly-classic-game-ready-3d-model-85da0f40ac8549c7b51880a675d55d3c", "BY"],
   ["Bus DDD", "gamehubgamehubsenegal", "https://sketchfab.com/3d-models/bus-ddd-2a91ae2f181e4a709b2069a06be30978", "BY"],

@@ -4,7 +4,7 @@ import * as THREE from 'three';
 
 // ---------------- Roues ----------------
 // Les modeles fondent leurs roues dans la caisse. On les retrouve par leur forme : un morceau rond, pose au sol, a chaque coin.
-export function separerRoues(groupe) {
+export function separerRoues(groupe, connues = null) { // connues : boites exactes des quatre roues, quand le modele les donne
   const corps = groupe.children.filter(m => m.isMesh), morceaux = [];
   for (const m of corps) {
     const g = m.geometry, p = g.attributes.position, idx = g.index; if (!idx) continue;
@@ -17,7 +17,8 @@ export function separerRoues(groupe) {
     for (const e of par.values()) morceaux.push(e);
   }
   const coins = [null, null, null, null], coin = (x, z) => (x > 0 ? 1 : 0) + (z > 0 ? 2 : 0);
-  for (const e of morceaux) { const [x0, x1, y0, y1, z0, z1] = e.b, dy = y1 - y0, dz = z1 - z0, x = (x0 + x1) / 2, z = (z0 + z1) / 2; if (y0 > 0.07 || dy < 0.42 || dy > 1.12 || Math.abs(dy - dz) > dy * 0.12 || x1 - x0 > 0.6 || Math.abs(x) < 0.35 || Math.abs(z) < 0.5) continue; const k = coin(x, z); if (!coins[k] || dy > coins[k].r * 2) coins[k] = { x, y: (y0 + y1) / 2, z, r: dy / 2, x0, x1 }; }
+  if (connues) for (const b of connues) coins[coin((b.min.x + b.max.x) / 2, (b.min.z + b.max.z) / 2)] = { x: (b.min.x + b.max.x) / 2, y: (b.min.y + b.max.y) / 2, z: (b.min.z + b.max.z) / 2, r: (b.max.y - b.min.y) / 2, x0: b.min.x, x1: b.max.x };
+  else for (const e of morceaux) { const [x0, x1, y0, y1, z0, z1] = e.b, dy = y1 - y0, dz = z1 - z0, x = (x0 + x1) / 2, z = (z0 + z1) / 2; if (y0 > 0.07 || dy < 0.42 || dy > 1.12 || Math.abs(dy - dz) > dy * 0.12 || x1 - x0 > 0.6 || Math.abs(x) < 0.35 || Math.abs(z) < 0.5) continue; const k = coin(x, z); if (!coins[k] || dy > coins[k].r * 2) coins[k] = { x, y: (y0 + y1) / 2, z, r: dy / 2, x0, x1 }; }
   for (let k = 0; k < 4; k++) if (!coins[k] && coins[k ^ 1]) { const o = coins[k ^ 1]; coins[k] = { ...o, x: -o.x, x0: -o.x1, x1: -o.x0 }; }
   if (coins.some(c => !c)) return false;
   const pris = coins.map(() => new Map()), retires = new Map();

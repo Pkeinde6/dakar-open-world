@@ -11,7 +11,7 @@
 //   garage.maj(dt); garage.rendre();       à chaque image, à la place du rendu de la ville
 //   garage.liberer();                      à la fin
 // Les modèles de MODELS ne sont pas modifiés : géométries et textures partagées, matières propres au garage.
-import { poserLivree } from './livrees.js?v=1';
+import { poserLivree } from './livrees.js?v=2';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { lireTexture } from './phares.js?v=4';
 import { peindreCar, propulseurs } from './peinture-car.js?v=7';
@@ -118,8 +118,8 @@ export function creerGarage({ THREE, renderer, MODELS, CAR_CFG = {}, qualite = 1
   const accroche = (m, recol) => { m.onBeforeCompile = (sh) => { Object.assign(sh.uniforms, recol);
       sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec3 uDe[3], uVers; uniform float uOn;\nvec2 proche(vec3 t, vec3 d) { float a = max(dot(t, d) / max(dot(d, d), 1e-4), 0.); return vec2((1. - smoothstep(.12, .26, length(t - d * a) / (length(t) + .06))) * smoothstep(.1, .3, a) * (1. - smoothstep(1.9, 2.6, a)), a); }').replace('#include <map_fragment>', `#include <map_fragment>
         { vec3 t = diffuseColor.rgb; vec2 k = proche(t, uDe[0]), q = proche(t, uDe[1]); if (q.x > k.x) k = q; q = proche(t, uDe[2]); if (q.x > k.x) k = q; diffuseColor.rgb = mix(t, uVers * clamp(k.y, .55, 1.25), k.x * uOn); }`)
-        .replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\nmaterial.clearcoat *= smoothstep(.012, .06, dot(diffuseColor.rgb, vec3(.33)));');
-    }; m.customProgramCacheKey = () => 'garage-r'; return m; };
+        .replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\nmaterial.clearcoat *= smoothstep(.012, .06, dot(diffuseColor.rgb, vec3(.33)));'); if (m.emissiveMap && m.normalMap && m.normalMap.channel === 1) poserLivree(sh);
+    }; m.customProgramCacheKey = () => m.normalMap?.channel === 1 ? 'garage-rl' : 'garage-r'; return m; };
   const NOIRC = new THREE.Color(0, 0, 0);
   function preparer(id) {
     const src = MODELS[id]; if (!src) return null; const g = new THREE.Group(), clone = src.clone(), T = src.userData.size || new THREE.Vector3(1.8, 1.45, 4.4), mats = new Map(), peints = []; g.add(clone);

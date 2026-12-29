@@ -10,7 +10,7 @@
 // alors que la rue est plus haute), sans (effets a couper : rue, marquage, sol, murs, feuilles, brume, etalonnage, voitures, ombres, feux,
 // poussiere, traces, flammes).
 
-import { poserLivree } from './livrees.js?v=1';
+import { poserLivree } from './livrees.js?v=2';
 import { UREF } from './reflets.js?v=12';
 const SABLE = 'vec3(.56,.37,.21)';
 
@@ -135,7 +135,7 @@ export function appliquerRealisme(ctx) {
   // ---- 12 image : au niveau 0 le jeu saute la passe d'etalonnage ; elle est faite ici, dans le tone mapping ACES deja paye.
   if (qualite === 0 && actif('etalonnage') && !C.tonemapping_pars_fragment.includes('rlsL')) {
     C.tonemapping_pars_fragment = C.tonemapping_pars_fragment.replace(/(vec3 ACESFilmicToneMapping\([\s\S]*?)return saturate\( color \);/, `$1color = saturate( color );
-	float rlsL = dot( color, vec3( .2126, .7152, .0722 ) ); color = saturate( mix( vec3( rlsL ), color, 1.12 ) * vec3( 1.02, 1., .97 ) );
+	float rlsL = dot( color, vec3( .2126, .7152, .0722 ) ); color = saturate( mix( vec3( rlsL ), color, 1.34 ) * vec3( 1.02, 1., .97 ) );
 	return mix( color, color * color * ( 3. - 2. * color ), .14 );`);
   }
 

@@ -17,7 +17,7 @@ const TYPES = {
   berline: { feu: reg(4), banc: [1, .86, .95, .9], res: [[115, .9, .019], [240, .8, .012], [520, .4, .006], [1250, .16, .003]], tours: [850, 6300], sature: 1.5, grave: .55, rapports: 5 },
   diesel: { feu: reg(4), banc: [1, .82, .97, .78], res: [[62, 1, .03], [140, .9, .017], [420, .45, .005], [1900, .3, .0016]], tours: [680, 3600], sature: 1.7, grave: .9, rapports: 5, claque: .5 },
 };
-const typeDe = (id = '') => /etron|tesla|elec/i.test(id) ? 'elec' : /ferrari|lambo|mclaren|bolide|sport/i.test(id) ? 'sport' : /^r_|rapide|ndiaga|buggy|camion|truck|pick/i.test(id) ? 'v8' : /bus|tata/i.test(id) ? 'diesel' : 'i6'; // supercars aigues, grosses equipees en V8, le reste en six en ligne
+const typeDe = (id = '') => /etron|tesla|elec/i.test(id) ? 'elec' : /ferrari|^g_|lambo|mclaren|bolide|sport/i.test(id) ? 'sport' : /^r_|rapide|ndiaga|buggy|camion|truck|pick/i.test(id) ? 'v8' : /bus|tata/i.test(id) ? 'diesel' : 'i6'; // supercars aigues, grosses equipees en V8, le reste en six en ligne
 
 function boucleMoteur(actx, T, tpm) {
   const sr = 32000, C = sr * 120 / tpm, cycles = Math.max(8, Math.round(1.6 * sr / C)), n = Math.round(C * cycles), b = actx.createBuffer(1, n, sr), d = b.getChannelData(0), forme = Math.sqrt(tpm / 4200);

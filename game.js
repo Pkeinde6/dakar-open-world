@@ -1,6 +1,6 @@
 // Dakar Open World — moteur du jeu (Three.js)
 import { versionDesert, preparerDesert } from './desert.js?v=2';
-import { chargerLivrees } from './livrees.js?v=1';
+import { chargerLivrees } from './livrees.js?v=2';
 import { RALLYE, creerRallye, creerArche } from './rallye.js?v=15';
 import { BOLIDES, creerBolides } from './bolides.js?v=4';
 import { creerFauneMer } from './faune-mer.js?v=2';
@@ -9,7 +9,7 @@ import { creerEau, creerGouttes } from './eau.js?v=1';
 import { peindreCar, propulseurs, HAUTS, reposer } from './peinture-car.js?v=7';
 import { peindreVoitures, brancherGarage } from './peinture-voitures.js?v=5';
 import { relief, grilleSol, decouper, redresser } from './relief.js?v=9'; // avant les materiaux
-import { creerMoteur } from './moteur.js?v=5';
+import { creerMoteur } from './moteur.js?v=6';
 import { creerOmbres } from './ombre-contact.js?v=1';
 import { bordPiste, aideCap, ADHERENCE } from './tenue.js?v=1';
 import { creerPanache } from './panache.js?v=28';
@@ -38,7 +38,7 @@ import { chargerVoituresBlender } from './voitures-blender.js?v=2';
 import { creerSupermarches, LIEUX as SUPERS } from './supermarches.js?v=4';
 import { nid, etatRue } from './nids.js?v=6';
 import { creerPause } from './menus.js?v=8';
-import { creerBoutique } from './boutique.js?v=1';
+import { creerBoutique } from './boutique.js?v=2';
 import { creerMissions } from './missions.js?v=1';
 import { creerConduite, creerMesure, creerAccueil, creerCarteDoigt, reglages } from './mobile.js?v=2';
 import { creerEnLigne, MOTS } from './enligne.js?v=1';
@@ -50,9 +50,9 @@ import { creerPluie } from './pluie.js?v=4';
 import { cielDore, cielEtoile, cielJour, tirerCrepuscule } from './ciel-dore.js?v=9';
 import { cielHarmattan, cielOrage, creerClimat } from './climat.js?v=1';
 import { creerAir } from './air.js?v=11';
-import { nitroDe } from './nitro-couleurs.js?v=8';
+import { nitroDe } from './nitro-couleurs.js?v=9';
 import { froisser, reparer } from './degats.js?v=2';
-import { creerNitro, creerNitroAutres } from './nitro.js?v=31';
+import { creerNitro, creerNitroAutres } from './nitro.js?v=32';
 import { creerCameras, VUES } from './cameras.js?v=7';
 import { creerGarees } from './garees.js?v=2';
 import { PARKINGS } from './parkings.js';
@@ -61,9 +61,9 @@ import { creerCote, habillerMer, habillerRivage } from './cote.js?v=3';
 import { creerOiseaux } from './oiseaux.js?v=1';
 import { creerCulture, MELANGE, LARGEUR, passerelle } from './culture.js?v=13';
 import { creuser, percer, creerTunnel, colsTunnel, couvert, dansTunnel } from './tunnel.js?v=5';
-import { creerGarage, PEINTURES, corrigerModele, peindreVoiture } from './garage.js?v=14';
+import { creerGarage, PEINTURES, corrigerModele, peindreVoiture } from './garage.js?v=16';
 import { creerPhares } from './phares.js?v=4';
-import { separerRoues, rouler, poserRoues, suspendre, secouer as coupCaisse, choquer, deriver, masse, tirer, conduireVers } from './conduite.js?v=6';
+import { separerRoues, rouler, poserRoues, suspendre, secouer as coupCaisse, choquer, deriver, masse, tirer, conduireVers } from './conduite.js?v=7';
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
@@ -78,7 +78,7 @@ import { mergeGeometries, mergeVertices, toCreasedNormals } from 'three/addons/u
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
 
 const $ = id => document.getElementById(id);
-import { creerChargement, creerHUD } from './interface.js?v=43';
+import { creerChargement, creerHUD } from './interface.js?v=44';
 const ouverture = creerChargement();
 // images et modeles encore en route : le jeu ne s'ouvre et une course ne part que quand tout est arrive
 let enRoute = false; THREE.DefaultLoadingManager.onStart = () => { enRoute = true; }; THREE.DefaultLoadingManager.onLoad = () => { enRoute = false; };
@@ -1999,16 +1999,18 @@ const CAR_CFG = {
   t_prado:    { len: 4.91, body: /^Peinture/, label: '4x4 familial', vmax: 56 },
   t_maz:      { len: 4.76, body: /^Peinture/, label: 'Berline', vmax: 60 },
   t_cita:     { len: 3.68, body: /^Peinture/, label: 'Citadine', vmax: 48 },
-  t_lam:      { len: 4.62, body: /^Peinture/, label: 'Supercar', vmax: 86 },
+  // supercars de la version Godot (tools/supercar-web.py)
+  g_koenig: { len: 4.5, body: /^Peinture/, course: true, label: 'Teranga', vmax: 94 },
+  g_centenario: { len: 4.92, body: /^Peinture/, course: true, label: 'Jambaar', vmax: 92 },
+  g_svj: { len: 4.94, body: /^Peinture/, course: true, label: 'Ngelaw', vmax: 91 },
+  g_goblin: { len: 4.6, body: /^Peinture/, course: true, label: 'Xarit', vmax: 89 },
+  g_r8: { len: 4.43, body: /^Peinture/, course: true, label: 'Sahel', vmax: 88 },
+  g_corvette: { len: 4.64, body: /^Peinture/, course: true, label: 'Baobab', vmax: 87 },
+  g_mustang: { len: 4.8, body: /^Peinture/, course: true, label: 'Lion 221', vmax: 84 },
   k025: { len: 4.65, body: /^Peinture/, label: 'Ngor', vmax: 89 },
-  k004: { len: 4.6, body: /^Peinture/, label: 'Gorée', vmax: 86 },
   k040: { len: 4.65, body: /^Peinture/, label: 'Ouakam', vmax: 85 },
   k039: { len: 4.7, body: /^Peinture/, label: 'Kayar', vmax: 88 },
-  k050: { len: 4.7, body: /^Peinture/, label: 'Soumbé', vmax: 87 },
-  k049: { len: 4.7, body: /^Peinture/, label: 'Saly', vmax: 84 },
   k011: { len: 4.6, body: /^Peinture/, label: 'Yoff', vmax: 81 },
-  k002_02: { len: 4.7, body: /^Peinture/, label: 'Sicap', vmax: 82 },
-  k038: { len: 4.7, body: /^Peinture/, label: 'Fann', vmax: 80 },
   k051: { len: 4.6, body: /^Peinture/, label: 'Mermoz', vmax: 78 },
   k006: { len: 4.8, body: /^Peinture/, label: 'Lompoul', vmax: 74 },
   u002: { len: 4.5, body: /^Peinture/, label: 'Berline électrique', vmax: 60 },
@@ -2111,16 +2113,18 @@ function normalize(root, cfg) {
   const box = new THREE.Box3().setFromObject(root), size = box.getSize(new THREE.Vector3());
   const rot = (size.x > size.z ? Math.PI / 2 : 0) + (cfg.flip ? Math.PI : 0);
   const R = new THREE.Matrix4().makeRotationY(rot);
-  const byMat = new Map();
+  const byMat = new Map(), roues = new Map();
   root.traverse(o => {
     if (!o.isMesh || o.isSkinnedMesh) return;
     const mat = Array.isArray(o.material) ? o.material[0] : o.material;
+    if (cfg.course) mat.vertexColors = false;
     if (cfg.hide && cfg.hide.test(mat.name || '')) return;
     let g = o.geometry.clone(); g.applyMatrix4(o.matrixWorld); g.applyMatrix4(R);
     if (!g.index) g.setIndex([...Array(g.attributes.position.count).keys()]);
-    for (const a of Object.keys(g.attributes)) if (!['position', 'normal', 'uv'].includes(a)) g.deleteAttribute(a);
+    for (const a of Object.keys(g.attributes)) if (!['position', 'normal', 'uv'].includes(a) && !(a === 'uv1' && cfg.course && cfg.body.test(mat.name || ''))) g.deleteAttribute(a);
     if (!g.attributes.normal) g.computeVertexNormals();
     if (!g.attributes.uv) g.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(g.attributes.position.count * 2), 2));
+    if (cfg.course) { const r = [o, o.parent].find(q => /^roue_\d/.test(q?.name || '')); if (r) { g.computeBoundingBox(); (roues.get(r) || roues.set(r, new THREE.Box3()).get(r)).union(g.boundingBox); } }
     let e = byMat.get(mat); if (!e) byMat.set(mat, e = []); e.push(g);
   });
   const out = new THREE.Group(); const b2 = new THREE.Box3();
@@ -2136,7 +2140,7 @@ function normalize(root, cfg) {
   out.userData.size = new THREE.Vector3(s2.x * sx, s2.y * sy, s2.z * sc);
   if (cfg.vmax) cfg.w ??= Math.min(2.05, +out.userData.size.x.toFixed(2)); // largeur : chocs, nitro, projections
   if (cfg.vmax || meshes.length > 9) alleger(out);
-  if (cfg.vmax) try { out.userData.roulante = separerRoues(out); } catch (e) { console.warn('roues', e); }
+  if (cfg.vmax) try { out.userData.roulante = separerRoues(out, roues.size === 4 ? [...roues.values()].map(b => { for (const p of [b.min, b.max]) p.set((p.x - c.x) * sx, (p.y - b2.min.y) * sy, (p.z - c.z) * sc); return b; }) : null); } catch (e) { console.warn('roues', e); }
   return out;
 }
 function makeCar(name, color) {
@@ -2204,7 +2208,7 @@ async function loadAll(progress) {
 }
 
 // ---------------- Player ----------------
-const PLAYER_CARS = ['ferrari', 'k025', 'k004', 'k040', 'k039', 'etron', 's_g', 'carrapide'];
+const PLAYER_CARS = ['ferrari', 'g_koenig','g_centenario','g_svj','g_goblin','g_r8','g_corvette','g_mustang', 'etron', 's_g', 'carrapide'];
 const player = { mesh: null, model: 'ferrari', x: 0, z: 0, h: 0, vx: 0, vz: 0, steer: 0, hp: 100, cfg: null };
 const headL = new THREE.SpotLight(0xfff2d0, 190, 90, 0.42, 0.75, 1.25), headR = headL.clone();
 scene.add(headL, headR, headL.target, headR.target);
@@ -2302,9 +2306,9 @@ function collide(x, z, r, y = 0) { // returns push vector or null; things with a
 
 // ---------------- Traffic ----------------
 const traffic = []; const pools = {};
-const TRAFFIC_MIX_DAKAR = [['taxisn', 17], ['clando', 6], ['carrapide', 8], ['carrapide2', 5], ['carrapide_mini', 1.5], ['ndiaga', 7], ['bustata', 8], ['busddd', 6], ['pickup404', 3], ['audis4', 2], ['tricycle', 3], ['charrette', 5], ['police', 2], ['t_cx', 12], ['t_maz', 12], ['t_cita', 13], ['t_prado', 9], ['t_hil', 9], ['t_g', 2.5], ['t_x', 3], ['t_lam', 0.25], ['u002', 1.4], ['u029', 1.4], ['u038', 1.2], ['u005', 1.4]];
-const LUXE = { aise: 4, moyensup: 2, centre: 1.8 }, mixAise = (k) => TRAFFIC_MIX_DAKAR.map(([n, w]) => [n, /^(t_(g|x|lam)|u\d+)$/.test(n) ? w * k : /^(charrette|tricycle|pickup404)$/.test(n) ? w / k : w]), MIX_AISE = Object.fromEntries(Object.entries(LUXE).map(([q, k]) => [q, mixAise(k)])); // plus de belles voitures dans les beaux quartiers
-const TEINTES_T = { t_g: [0x101214, 0x101214, 0xd8d8d4, 0x4a4f52, 0x5b6048], t_x: [0x101418, 0x15304f, 0xdcdcd8, 0x5a5f64, 0x6b1518], t_cx: [0x7d1016, 0xdedcd6, 0x2c3034, 0x8f979c, 0x1c3d66], t_prado: [0xe4e2da, 0xe4e2da, 0x24282b, 0x9b9a90, 0x6f6a58], t_maz: [0xb9bdc0, 0x7d1016, 0x15181b, 0xe4e4e0, 0x24466e], t_cita: [0xc88512, 0xb5201c, 0xe4e4e0, 0x2b75a8, 0x7f8a3a, 0x9aa1a6], t_lam: [0xe0a406, 0x5f9f1e, 0xd6530e], u002: [0x8f979c, 0x15304f, 0xdedcd6, 0x7d1016], u029: [0xdedcd6, 0x2c3034, 0x2f6f8f], u038: [0xe9e8e4, 0x101418, 0x1c3d66], u005: [0x5b8fb0, 0xe4e4e0, 0x7f8a3a, 0xb5651c], t_hil: [0xe6e4dc, 0xe6e4dc, 0xe6e4dc, 0x8f979c, 0x7d1016, 0x24282b] };
+const TRAFFIC_MIX_DAKAR = [['taxisn', 17], ['clando', 6], ['carrapide', 8], ['carrapide2', 5], ['carrapide_mini', 1.5], ['ndiaga', 7], ['bustata', 8], ['busddd', 6], ['pickup404', 3], ['audis4', 2], ['tricycle', 3], ['charrette', 5], ['police', 2], ['t_cx', 12], ['t_maz', 12], ['t_cita', 13], ['t_prado', 9], ['t_hil', 9], ['t_g', 2.5], ['t_x', 3], ['g_svj', 0.4], ['g_r8', 0.4], ['g_mustang', 0.5], ['g_corvette', 0.4], ['u002', 1.4], ['u029', 1.4], ['u038', 1.2], ['u005', 1.4]];
+const LUXE = { aise: 4, moyensup: 2, centre: 1.8 }, mixAise = (k) => TRAFFIC_MIX_DAKAR.map(([n, w]) => [n, /^(t_(g|x)|g_\w+|u\d+)$/.test(n) ? w * k : /^(charrette|tricycle|pickup404)$/.test(n) ? w / k : w]), MIX_AISE = Object.fromEntries(Object.entries(LUXE).map(([q, k]) => [q, mixAise(k)])); // plus de belles voitures dans les beaux quartiers
+const TEINTES_T = { t_g: [0x101214, 0x101214, 0xd8d8d4, 0x4a4f52, 0x5b6048], t_x: [0x101418, 0x15304f, 0xdcdcd8, 0x5a5f64, 0x6b1518], t_cx: [0x7d1016, 0xdedcd6, 0x2c3034, 0x8f979c, 0x1c3d66], t_prado: [0xe4e2da, 0xe4e2da, 0x24282b, 0x9b9a90, 0x6f6a58], t_maz: [0xb9bdc0, 0x7d1016, 0x15181b, 0xe4e4e0, 0x24466e], t_cita: [0xc88512, 0xb5201c, 0xe4e4e0, 0x2b75a8, 0x7f8a3a, 0x9aa1a6], u002: [0x8f979c, 0x15304f, 0xdedcd6, 0x7d1016], u029: [0xdedcd6, 0x2c3034, 0x2f6f8f], u038: [0xe9e8e4, 0x101418, 0x1c3d66], u005: [0x5b8fb0, 0xe4e4e0, 0x7f8a3a, 0xb5651c], t_hil: [0xe6e4dc, 0xe6e4dc, 0xe6e4dc, 0x8f979c, 0x7d1016, 0x24282b] };
 const TRAFFIC_MIX_TOWN = [['pickup404', 12], ['clando', 14], ['ndiaga', 12], ['taxisn', 6], ['tricycle', 14], ['t_cita', 10], ['t_hil', 8], ['bustata', 4], ['charrette', 14], ['police', 1]];
 const weighted = mix => { let s = 0; for (const [, w] of mix) s += w; let r = Math.random() * s; for (const [n, w] of mix) if ((r -= w) <= 0) return n; return mix[0][0]; };
 const CIVIL_COLORS = [0xf0eee8, 0xc2c7cb, 0x1b1e22, 0xa3161c, 0x0f4c96, 0x1f6b48, 0xd8902a, 0x6f7a82];
@@ -3455,9 +3459,9 @@ const url0 = new URLSearchParams(location.search);
 // moins de trafic. Une porte tous les 600 m empeche de couper par un autre quartier.
 const PAS = 4, PORTE = 150; // un point de trace tous les 4 m, une porte tous les 150 points
 const PILOTES = ['Modou', 'Awa', 'Ibou', 'Fatou', 'Cheikh', 'Ndeye', 'Pape', 'Aminata', 'Ousmane', 'Khady'];
-const MODERNES = ['ferrari', 'etron', 'k025','k004','k040','k039','k050','k049','k011','k002_02','k038','k051','k006','s_g','audis4','taxisn', 'carrapide_mini', 'carrapide', 'ndiaga', 'clando'];
+const MODERNES = ['ferrari', 'g_koenig','g_centenario','g_svj','g_goblin','g_r8','g_corvette','g_mustang', 'etron', 's_g','audis4','taxisn', 'carrapide_mini', 'carrapide', 'ndiaga', 'clando'];
 const VOITURES_COURSE = [...MODERNES.map(n => [n, 'route']), ...RALLYE.map(b => [b.id, b.classe]), ...BOLIDES.map(b => [b.id, 'desert'])];
-const PLATEAU_COURSE = { desert: ['r_fauve', 'b_carrapide', 'r_rat', 'b_taxi', 'r_belier', 'b_ndiaga', 'b_405'], route: ['k025','k004','k040','k039','k050','k049','k011','ferrari','k002_02','k038','k051','k006'], rallye: ['x006', 'r_pick', 'x025', 'r_camion', 'x040', 'r_proto2', 'x011', 'x051', 'x039', 'r_pick2', 'r_proto', 'r_camion2'] };
+const PLATEAU_COURSE = { desert: ['r_fauve', 'b_carrapide', 'r_rat', 'b_taxi', 'r_belier', 'b_ndiaga', 'b_405'], route: ['g_koenig','g_centenario','g_svj','g_goblin','g_r8','g_corvette','g_mustang', 'ferrari', 'etron'], rallye: ['x006', 'r_pick', 'x025', 'r_camion', 'x040', 'r_proto2', 'x011', 'x051', 'x039', 'r_pick2', 'r_proto', 'r_camion2'] };
 const NIVEAUX = { facile: 0.84, normal: 1, difficile: 1.13 };
 let phares = null, garage = null, teinteJoueur = null; const feuxL = [];
 let panache = null; const cSoleil = new THREE.Color(), cCiel = new THREE.Color(); const DEPART_PLAGE = [-1420, -10463];
@@ -3562,7 +3566,7 @@ function lancerCourse({ circuit, voiture = 'ferrari', niveau = 'normal', peintur
   const vmax = (player.cfg.vcourse || player.cfg.vmax) * 0.86 * (NIVEAUX[niveau] || 1);
   const LIVREES_ADV = [0xff5a06, 0x0072d6, 0xf4f1ea, 0x0b7a46, 0xffb800, 0x7d868c], decalage = Math.floor(Math.random() * 6); // chaque adversaire a sa couleur, jamais la tienne
   const adv = PLATEAU_COURSE[classe].filter(m => MODELS[m] && m !== voiture).sort(() => classe !== 'desert' ? Math.random() - 0.5 : 0).slice(0, 5).map((m, k) => {
-    const q = place(k), mesh = takeCar(m); mesh.visible = true; propulseurs(THREE, mesh, m, mergeGeometries); { const libres = LIVREES_ADV.filter(c => c !== peinture); mesh.userData.teinte = libres[(k + decalage) % libres.length]; if (/^[kx]\d/.test(m) || !peindreVoiture(THREE, mesh, mesh.userData.teinte, m)) mesh.userData.teinte = null; }
+    const q = place(k), mesh = takeCar(m); mesh.visible = true; propulseurs(THREE, mesh, m, mergeGeometries); { const libres = LIVREES_ADV.filter(c => c !== peinture); mesh.userData.teinte = libres[(k + decalage) % libres.length]; if (/^([kx]\d|g_)/.test(m) || !peindreVoiture(THREE, mesh, mesh.userData.teinte, m)) mesh.userData.teinte = null; }
     return { mesh, teinte: mesh.userData.teinte, nom: noms[k], s: q.i * PAS, lat: q.l, latT: q.l, v: 0, x: q.x, z: q.z, h: q.h, y: 0, force: 1.03 - k * 0.035, vmax, choc: 0, fin: null };
   });
   course = { c, piste, ligne, arrivee, adv, niveau, voiture, etat: pilote && url0.has('course') ? 'compte' : 'intro', intro: 0, ralenti: 0, t: 0, compte: 3.99, feu: 4, prog: g.i, porte: Math.min(ligne + PORTE, arrivee), horsPiste: 0, contre: 0, bloque: 0, pos: 6, message: '', decor: decorPiste(c, piste, ligne, arrivee, [0, 1, 2, 3, 4, 5].map(place)) };
@@ -3772,7 +3776,7 @@ function piloter() {
   garees = creerGarees({ THREE, scene, modele: MODELS.t_maz, max: qIdx ? 40 : 26 }); for (const l of lotsGarees.splice(0)) garees.ajouter(...l);
   tunnel = creerTunnel({ THREE, scene, beton: concreteMat, canvasTex, sun, hemi }); percer(THREE, [ground.material, sideMat, sandEdgeMat, parkMat, usure.ombreMat]);
   for (const [f, ok] of [['realisme.js', m => { realisme = m.appliquerRealisme({ THREE, renderer, scene, camera, composer, sun, hemi, sunDir, qualite: qIdx, roadMat, sideMat, bldMat, markMat, ground, murs: [houseMat], feuillages: arbres.feuillages, hauteurSol: 0.02, MODELS, sable: 0, sans: ['feux'] }); }], ['course-son.js', m => { creerSons = m.creerSons; }], ['course-decor.js', m => { creerDecor = m.creerDecor; }]])
-    try { ok(await import(`./${f}?v=21`).catch(() => import(`./${f}?v=19&encore`))); } catch (e) { console.error(f, e); } // the game still runs without them
+    try { ok(await import(`./${f}?v=22`).catch(() => import(`./${f}?v=19&encore`))); } catch (e) { console.error(f, e); } // the game still runs without them
 
   for (const m of Object.values(MODELS)) reposer(m); // le vernis de realisme.js a pu copier les matieres peintes
   phares = creerPhares({ THREE, scene, qualite: qIdx, renderer });
@@ -3793,7 +3797,7 @@ function piloter() {
   Object.defineProperties(window.DOW, { foule: { get: () => foule }, heros: { get: () => heros }, armes: { get: () => armes }, regardPied: { get: () => [capPied, hautPied], set: v => { [capPied, hautPied] = v; sourisT = 60; } }, aPied: { get: () => aPied }, circulation: { get: () => traffic }, joueur: { get: () => player } }); window.DOW.bouton = bouton; window.DOW.touches = keys;
   const go = () => { initAudio(); chapterCard(); };
   try { garage = creerGarage({ THREE, renderer, MODELS, CAR_CFG, qualite: qIdx }); brancherGarage(THREE, garage, MODELS, mergeGeometries); } catch (e) { console.error('garage', e); }
-  try { installerCourses(await import('./interface.js?v=43')); } catch (e) { console.error('interface de course', e); }
+  try { installerCourses(await import('./interface.js?v=44')); } catch (e) { console.error('interface de course', e); }
   pilote = url.get('pilote') === 'auto';
   relief.habiller(scene, sky);
   const direct = url.get('course');
