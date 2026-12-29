@@ -65,3 +65,145 @@ workflows:
         notify:
           success: true
           failure: true
+
+  # La version web (Three.js), emballee par Capacitor. Meme compte Apple, meme identifiant : elle arrive dans la
+  # meme fiche TestFlight, en version 2.0. Lancement : une etiquette `web-ios-…`, ou « Start new build ».
+  jeu-web-ios:
+    name: Jeu web iOS TestFlight
+    instance_type: mac_mini_m2
+    max_build_duration: 45
+    triggering:
+      events:
+        - tag
+      tag_patterns:
+        - pattern: 'web-ios-*'
+          include: true
+    integrations:
+      app_store_connect: Rangu Codemagic
+    environment:
+      node: 22
+      xcode: latest
+      cocoapods: default
+      ios_signing:
+        distribution_type: app_store
+        bundle_identifier: com.rangu.dakarOpenWorld
+    scripts:
+      - name: Bibliotheques et dossier du jeu
+        script: cd mobile && npm install --no-audit --no-fund && node construire.mjs
+      - name: Projet iPhone
+        script: |
+          cd mobile && npx cap add ios
+          # Xcode 27 : on vise iOS 15 au lieu d'iOS 14, dans l'application et dans ses bibliotheques
+          sed -i '' "s/deployment_target = '14.0'/deployment_target = '15.0'/; s/:ios, 14.0/:ios, 15.0/" node_modules/@capacitor/ios/*.podspec
+          grep -E 'deployment_target|s.platform' node_modules/@capacitor/ios/*.podspec
+          sed -i '' "s/^platform :ios.*/platform :ios, '15.0'/" ios/App/Podfile
+          sed -i '' -E 's/IPHONEOS_DEPLOYMENT_TARGET = [0-9.]+;/IPHONEOS_DEPLOYMENT_TARGET = 15.0;/' ios/App/App.xcodeproj/project.pbxproj
+          cat ios/App/Podfile
+          npx cap sync ios
+          P=ios/App/App/Info.plist; B=/usr/libexec/PlistBuddy
+          for k in UISupportedInterfaceOrientations 'UISupportedInterfaceOrientations~ipad'; do
+            $B -c "Delete :$k" $P || true
+            $B -c "Add :$k array" -c "Add :$k:0 string UIInterfaceOrientationLandscapeLeft" -c "Add :$k:1 string UIInterfaceOrientationLandscapeRight" $P
+          done
+          # iOS 27 ferme une application sans « scene » : on en declare une, avec l'ecran habituel de Capacitor
+          S=:UIApplicationSceneManifest; C=$S:UISceneConfigurations:UIWindowSceneSessionRoleApplication
+          $B -c "Add $S dict" -c "Add $S:UIApplicationSupportsMultipleScenes bool false" -c "Add $S:UISceneConfigurations dict" -c "Add $C array" -c "Add $C:0 dict" -c "Add $C:0:UISceneConfigurationName string Jeu" -c "Add $C:0:UISceneDelegateClassName string \$(PRODUCT_MODULE_NAME).SceneDelegate" -c "Add $C:0:UISceneStoryboardFile string Main" $P
+          printf '\nclass SceneDelegate: UIResponder, UIWindowSceneDelegate {\n    var window: UIWindow?\n}\n' >> ios/App/App/AppDelegate.swift
+          $B -c "Print $S" $P
+          $B -c 'Add :UIRequiresFullScreen bool true' -c 'Add :UIStatusBarHidden bool true' -c 'Add :ITSAppUsesNonExemptEncryption bool false' $P
+          sips -s format png -z 1024 1024 ../godot/icone.png --out ios/App/App/Assets.xcassets/AppIcon.appiconset/AppIcon-512@2x.png
+          sed -i '' "s/CURRENT_PROJECT_VERSION = 1;/CURRENT_PROJECT_VERSION = $BUILD_NUMBER;/; s/MARKETING_VERSION = 1.0;/MARKETING_VERSION = 2.0;/" ios/App/App.xcodeproj/project.pbxproj
+          grep -E 'CURRENT_PROJECT_VERSION|MARKETING_VERSION' ios/App/App.xcodeproj/project.pbxproj
+      - name: Signature et compilation
+        script: |
+          xcode-project use-profiles --project mobile/ios/App/App.xcodeproj
+          xcode-project build-ipa --workspace mobile/ios/App/App.xcworkspace --scheme App || {
+            echo "=== ERREURS XCODE ==="
+            grep -hE -A3 "error:|fatal|FAILED|failed with" /tmp/xcodebuild_logs/*.log | head -80
+            exit 1
+          }
+    artifacts:
+      - build/ios/ipa/*.ipa
+      - /tmp/xcodebuild_logs/*.log
+    publishing:
+      app_store_connect:
+        auth: integration
+        submit_to_testflight: false
+
+  # Essai du jeu web dans un simulateur d'iPhone : rien n'est signe ni envoye. Le journal montre ou le chargement en est,
+  # la memoire des processus de Safari et les erreurs.
+  jeu-web-sim:
+    name: Jeu web essai simulateur
+    instance_type: mac_mini_m2
+    max_build_duration: 25
+    environment:
+      node: 22
+      xcode: 26.2 # iOS 26, comme l'iPhone 11 de l'essai
+      cocoapods: default
+    scripts:
+      - name: Bibliotheques et dossier du jeu
+        script: |
+          cd mobile && npm install --no-audit --no-fund && node construire.mjs && cp essai-sim.js ../build/www/ && sed -i '' 's#<script src="data.js#<script src="essai-sim.js"></script><script src="data.js#' ../build/www/index.html && grep -c essai-sim ../build/www/index.html
+      - name: Projet iPhone
+        script: |
+          cd mobile && npx cap add ios
+          # Xcode 27 : on vise iOS 15 au lieu d'iOS 14, dans l'application et dans ses bibliotheques
+          sed -i '' "s/deployment_target = '14.0'/deployment_target = '15.0'/; s/:ios, 14.0/:ios, 15.0/" node_modules/@capacitor/ios/*.podspec
+          grep -E 'deployment_target|s.platform' node_modules/@capacitor/ios/*.podspec
+          sed -i '' "s/^platform :ios.*/platform :ios, '15.0'/" ios/App/Podfile
+          sed -i '' -E 's/IPHONEOS_DEPLOYMENT_TARGET = [0-9.]+;/IPHONEOS_DEPLOYMENT_TARGET = 15.0;/' ios/App/App.xcodeproj/project.pbxproj
+          cat ios/App/Podfile
+          npx cap sync ios
+          P=ios/App/App/Info.plist; B=/usr/libexec/PlistBuddy
+          for k in UISupportedInterfaceOrientations 'UISupportedInterfaceOrientations~ipad'; do
+            $B -c "Delete :$k" $P || true
+            $B -c "Add :$k array" -c "Add :$k:0 string UIInterfaceOrientationLandscapeLeft" -c "Add :$k:1 string UIInterfaceOrientationLandscapeRight" $P
+          done
+          # iOS 27 ferme une application sans « scene » : on en declare une, avec l'ecran habituel de Capacitor
+          S=:UIApplicationSceneManifest; C=$S:UISceneConfigurations:UIWindowSceneSessionRoleApplication
+          $B -c "Add $S dict" -c "Add $S:UIApplicationSupportsMultipleScenes bool false" -c "Add $S:UISceneConfigurations dict" -c "Add $C array" -c "Add $C:0 dict" -c "Add $C:0:UISceneConfigurationName string Jeu" -c "Add $C:0:UISceneDelegateClassName string \$(PRODUCT_MODULE_NAME).SceneDelegate" -c "Add $C:0:UISceneStoryboardFile string Main" $P
+          printf '\nclass SceneDelegate: UIResponder, UIWindowSceneDelegate {\n    var window: UIWindow?\n}\n' >> ios/App/App/AppDelegate.swift
+          $B -c "Print $S" $P
+          $B -c 'Add :UIRequiresFullScreen bool true' -c 'Add :UIStatusBarHidden bool true' -c 'Add :ITSAppUsesNonExemptEncryption bool false' $P
+          sips -s format png -z 1024 1024 ../godot/icone.png --out ios/App/App/Assets.xcassets/AppIcon.appiconset/AppIcon-512@2x.png
+          sed -i '' "s/CURRENT_PROJECT_VERSION = 1;/CURRENT_PROJECT_VERSION = $BUILD_NUMBER;/; s/MARKETING_VERSION = 1.0;/MARKETING_VERSION = 2.0;/" ios/App/App.xcodeproj/project.pbxproj
+          grep -E 'CURRENT_PROJECT_VERSION|MARKETING_VERSION' ios/App/App.xcodeproj/project.pbxproj
+      - name: Compilation simulateur
+        script: |
+          cd mobile/ios/App
+          xcodebuild -workspace App.xcworkspace -scheme App -configuration Debug -sdk iphonesimulator -derivedDataPath /tmp/dd CODE_SIGNING_ALLOWED=NO ARCHS=arm64 build > /tmp/sim-build.log 2>&1 || { grep -A3 'error:' /tmp/sim-build.log | head -40; exit 1; }
+          ls /tmp/dd/Build/Products/Debug-iphonesimulator
+      - name: Essai dans le simulateur
+        script: |
+          xcrun simctl list runtimes; mkdir -p essai
+          xcrun simctl list devices available | grep -E 'iOS|iPhone' | head -30
+          uuid='[0-9A-F]{8}-[0-9A-F]{4}-[0-9A-F]{4}-[0-9A-F]{4}-[0-9A-F]{12}'
+          R=$(xcrun simctl list runtimes | grep -oE 'com.apple.CoreSimulator.SimRuntime.iOS-[0-9-]+$' | tail -1)
+          U=$(xcrun simctl create essai com.apple.CoreSimulator.SimDeviceType.iPhone-11 $R 2>&1 | grep -oE "$uuid" | tail -1)
+          [ -n "$U" ] && echo "iPhone 11 $R" || U=$(xcrun simctl list devices available | grep iPhone | grep -oE "$uuid" | head -1)
+          echo "appareil $U"; [ -n "$U" ] || { echo 'aucun simulateur'; exit 1; }
+          xcrun simctl boot $U && xcrun simctl bootstatus $U > /dev/null
+          A=/tmp/dd/Build/Products/Debug-iphonesimulator/App.app
+          /usr/libexec/PlistBuddy -c 'Add :NSAppTransportSecurity dict' -c 'Add :NSAppTransportSecurity:NSAllowsArbitraryLoads bool true' $A/Info.plist || true
+          python3 mobile/essai-journal.py essai/journal.txt & sleep 2; touch essai/journal.txt
+          xcrun simctl install $U $A
+          suivre() {
+            for i in $(seq 1 $1); do
+              sleep 2; m=""
+              for p in $(ps -axo pid,command | grep -E 'WebKit.(WebContent|GPU)' | grep -v grep | awk '{print $1}'); do
+                n=$(ps -o command= -p $p | grep -oE 'WebContent|GPU' | tail -1); f=$( (footprint $p || sudo -n footprint $p) 2>/dev/null | grep -m1 -oE 'Footprint: [0-9.]+ [KMG]B' | cut -c12-)
+                m="$m $n=${f:-?}"; done
+              echo "$((SECONDS))s$m | $(tail -1 essai/journal.txt | cut -c1-120)"
+            done
+          }
+          for k in 0 1 2; do
+            # reinstalle : dessins compiles et reglages repartent de zero, comme sur un iPhone neuf
+            xcrun simctl uninstall $U com.rangu.dakarOpenWorld; xcrun simctl install $U $A
+            echo "=== LANCEMENT $k"; xcrun simctl launch $U com.rangu.dakarOpenWorld; suivre 28
+            for p in $(ps -axo pid,command | grep -E 'WebKit.(WebContent|GPU)' | grep -v grep | awk '{print $1}'); do echo "MAXIMUM $k $(ps -o command= -p $p | grep -oE 'WebContent|GPU' | tail -1) $(footprint $p 2>/dev/null | grep -i peak)"; done
+            xcrun simctl terminate $U com.rangu.dakarOpenWorld
+          done
+          echo "=== PLANTAGES"; python3 mobile/essai-plantage.py || true
+          echo "=== IMPORTANT"; grep -aE 'ERREUR|REJET|PERDU|VARIANTE|CONSOLE|CLIC|ETAPE|LENT' essai/journal.txt | cut -c1-520 | head -150
+    artifacts:
+      - essai/*

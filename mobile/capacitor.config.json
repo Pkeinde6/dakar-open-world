@@ -1,0 +1,7 @@
+{
+  "appId": "com.rangu.dakarOpenWorld",
+  "appName": "Dakar Open World",
+  "webDir": "../build/www",
+  "backgroundColor": "#10212b",
+  "ios": { "contentInset": "never", "scrollEnabled": false }
+}
