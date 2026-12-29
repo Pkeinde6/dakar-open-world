@@ -1,4 +1,4 @@
-import { CREDITS, SONS, LICENCES } from './credits.js?v=2';
+import { CREDITS, SONS, LICENCES } from './credits.js?v=3';
 import { chiffresVerre } from './verre-texte.js?v=2';
 import { creerBarreFeu } from './barre-feu.js?v=2';
 import { motSVG, cadreMot, dessinerMot, policePrete } from './grand-mot.js?v=2';
@@ -273,7 +273,8 @@ const AIDE = [
   ['Conduire', [['ArrowUp', 'Flèches', 'accélérer, freiner, tourner'], ['ShiftLeft', 'Maj', 'nitro'], ['Space', 'Espace', 'frein à main'], ['KeyR', 'R', 'revenir sur la route'], ['KeyH', 'H', 'klaxon']]],
   ['Voir', [['KeyC', 'C', 'changer de caméra'], ['KeyM', 'M', 'grande carte'], ['KeyN', 'N', 'heure du jour'], ['KeyK', 'K', 'vue Google 3D'], ['KeyP', 'P', 'qualité de l’image']]],
   ['Jouer', [['KeyX', 'X', 'courses'], ['KeyT', 'T', 'service de taxi'], ['KeyJ', 'J', 'avancer un long trajet'], ['KeyV', 'V', 'changer de voiture'], ['KeyY', 'Y', 'radio']]],
-  ['Pirater', [['KeyE', 'E', 'un feu'], ['KeyF', 'F', 'un véhicule'], ['KeyG', 'G', 'tout le quartier']]],
+  ['À pied', [['KeyE', 'E', 'sortir, monter, prendre une voiture'], ['ArrowUp', 'Flèches', 'marcher'], ['ShiftLeft', 'Maj', 'courir']]],
+  ['Pirater', [['KeyL', 'L', 'un feu'], ['KeyF', 'F', 'un véhicule'], ['KeyG', 'G', 'tout le quartier']]],
   ['Aller à', [['Digit1', '1', 'Dakar'], ['Digit2', '2', 'Diourbel'], ['Digit3', '3', 'Touba']]],
 ];
 function listeCredits() { // titre, auteur, lien et licence de chaque modele telecharge
@@ -343,7 +344,7 @@ export function creerTactile({ keys, reveil, actif = () => true }) {
   }
   // toucher l'ecran hors des boutons : nitro. La couche passe sous les boutons et la pause ; 12 px de marge morte autour d'eux
   const zone = el('div'), doigts = new Set(); zone.id = 'zonenitro'; zone.setAttribute('aria-hidden', 'true');
-  const pres = (x, y) => [...document.querySelectorAll('.tb,#btpause')].some((b) => { const r = b.getBoundingClientRect(); return r.width && x > r.left - 12 && x < r.right + 12 && y > r.top - 12 && y < r.bottom + 12; });
+  const pres = (x, y) => [...document.querySelectorAll('.tb,#btpause,#action')].some((b) => { const r = b.getBoundingClientRect(); return r.width && x > r.left - 12 && x < r.right + 12 && y > r.top - 12 && y < r.bottom + 12; });
   zone.addEventListener('pointerdown', (e) => { e.preventDefault(); if (!actif() || pres(e.clientX, e.clientY)) return; doigts.add(e.pointerId); try { zone.setPointerCapture(e.pointerId); } catch (_) { } keys.ShiftLeft = true; if (reveil) reveil(); });
   const lever = (e) => { if (doigts.delete(e.pointerId) && !doigts.size && !$('tn').classList.contains('on')) keys.ShiftLeft = false; };
   for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture']) zone.addEventListener(ev, lever); zone.addEventListener('contextmenu', (e) => e.preventDefault());

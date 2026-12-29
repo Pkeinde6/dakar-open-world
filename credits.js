@@ -22,6 +22,9 @@ export const CREDITS = [
   ["Negotiator '80 Cop Cruiser - Low poly model", "Daniel Zhabotinsky", "https://sketchfab.com/3d-models/negotiator-80-cop-cruiser-low-poly-model-945fd09f513f4d1ab19b6388a7ea7323", "BY"],
   ["Taxi senegal", "gamehubgamehubsenegal", "https://sketchfab.com/3d-models/taxi-senegal-abb486478e344e59932ee2607c8a5224", "BY"],
   ["tricycle moto", "gamehubgamehubsenegal", "https://sketchfab.com/3d-models/tricycle-moto-5306acb684054500b4ff02ca6d953625", "BY"],
+  ["Microsoft Rocketbox (les passants)", "Microsoft", "https://github.com/microsoft/Microsoft-Rocketbox", "MIT"],
+  ["Red motorcycle (Jakarta)", "Chenzoss", "https://sketchfab.com/3d-models/94cbc0051ad6490b94a99ad4e047a9eb", "BY"],
+  ["Pulsar 135 LS", "e-restrepo1114", "https://sketchfab.com/3d-models/36d04d99171e4d59b540c25d8650dbd5", "BY"],
 ];
-export const LICENCES = { BY: ['CC BY 4.0', 'https://creativecommons.org/licenses/by/4.0/'], BY3: ['CC BY 3.0', 'https://creativecommons.org/licenses/by/3.0/'], CC0: ['CC0', 'https://creativecommons.org/publicdomain/zero/1.0/'], 'BY-NC-SA': ['CC BY-NC-SA 4.0', 'https://creativecommons.org/licenses/by-nc-sa/4.0/'] };
+export const LICENCES = { MIT: ['MIT', 'https://github.com/microsoft/Microsoft-Rocketbox/blob/master/LICENSE.md'], BY: ['CC BY 4.0', 'https://creativecommons.org/licenses/by/4.0/'], BY3: ['CC BY 3.0', 'https://creativecommons.org/licenses/by/3.0/'], CC0: ['CC0', 'https://creativecommons.org/publicdomain/zero/1.0/'], 'BY-NC-SA': ['CC BY-NC-SA 4.0', 'https://creativecommons.org/licenses/by-nc-sa/4.0/'] };
 export const SONS = [['Car tire squeal skid loop', 'Tom Haigh (audible-edge)', 'https://opengameart.org/content/car-tire-squeal-skid-loop', 'BY3'], ['Racing car engine sound loops', 'domasx2', 'https://opengameart.org/content/racing-car-engine-sound-loops', 'CC0']];
