@@ -3,7 +3,7 @@
 //   const foule = creerGens({ THREE, scene, camera, nombre, ombres, monde }) ; foule.charger() ; foule.maj(dt)
 //   monde : { route(x, z), point(r, s), mur(x, z, r), sol(x, z), chaussee(x, z), vehicules() }
 const QUI = ['male_adult_12', 'male_adult_18', 'male_adult_15', 'male_adult_04', 'construction_male_03', 'wood_male_01', 'male_child_02', 'business_female_01', 'female_adult_06', 'female_child_02'];
-const POIDS = [5, 5, 6, 3, 1, 4, 3, 2, 7, 3], CLARTE = { 1: 0.22, 2: 0.70, 5: 0.48, 8: 0.17, 9: 0.13 };
+const POIDS = [1, 5, 6, 3, 2, 4, 3, 3, 7, 3], CLARTE = { 1: 0.22, 2: 0.70, 5: 0.48, 8: 0.17, 9: 0.13 };
 export const DEBOUT = 0, MARCHE = 1, COURT = 2, SURSAUT = 3, PLONGE = 4, COLERE = 5, TOMBE = 6, LEVE = 7;
 const CORPS = 0.32, PRES = 24, LOIN = 150, RENVERSE = 5.5, BLESSE = 8.5, TUE = 14, FUITE = 6; // m, m/s
 const rnd = (a, b) => a + Math.random() * (b - a), lim = (v, a, b) => Math.min(b, Math.max(a, v)), ecart = (a, b) => Math.atan2(Math.sin(b - a), Math.cos(b - a));
@@ -157,7 +157,7 @@ export function creerGens({ THREE, scene, camera, nombre = 70, ombres = true, mo
   }
   const bon = (x, z) => libre(x, z, 0.4) && !monde.chaussee(x, z) && !dedans(x, z) && !L.some(p => Math.abs(p.x - x) < 0.8 && Math.abs(p.z - z) < 0.8), tirer = () => libres[Math.random() * libres.length | 0];
   function descendre(x, z, h, vers, force = 0) { // un conducteur sort de sa voiture ; null s il n y a pas la place
-    if (!pret) return null; const H = [0, 1, 2, 3, 5].filter(k => M[k]); if (!H.length || !libre(x, z) || dedans(x, z)) return null; const p = naitre(x, z, h, H[Math.random() * H.length | 0]); p.vers = vers; L.push(p); if (force > TUE) { p.mode = LEVE; renverser(p, Math.sin(h), Math.cos(h), BLESSE + 1); } else { p.mode = COLERE; p.fache = rnd(14, 22); } return p;
+    if (!pret) return null; const H = [1, 2, 3, 5].filter(k => M[k]); if (!H.length || !libre(x, z) || dedans(x, z)) return null; const p = naitre(x, z, h, H[Math.random() * H.length | 0]); p.vers = vers; L.push(p); if (force > TUE) { p.mode = LEVE; renverser(p, Math.sin(h), Math.cos(h), BLESSE + 1); } else { p.mode = COLERE; p.fache = rnd(14, 22); } return p;
   }
   function peupler(taux) {
     const J = monde.joueur(), n = Math.round(nombre * taux); for (let i = L.length - 1; i >= 0; i--) if (Math.hypot(L[i].x - J.x, L[i].z - J.z) > LOIN + 40) L.splice(i, 1);
