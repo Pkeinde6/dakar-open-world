@@ -1,6 +1,6 @@
 // Nitro : deux jets blanc et rose, des rubans magenta et violets qui filent vers la camera, des eclats, carrosserie prise dans la lueur, onde au declenchement.
 //   const nitroFx = creerNitro({ THREE, scene, lumiere });  nitroFx.maj(dt, { temps, joueur, actif, vitesse, camera }) ; nitroFx.force()
-import { relever } from './relief.js?v=8';
+import { relever } from './relief.js?v=9';
 import { nitroDe } from './nitro-couleurs.js?v=8';
 import { sortiesDe } from './peinture-car.js?v=7'; // jets en plus : reacteurs du toit des cars et camions, pots de cote des taxis
 const ECHAPPEMENTS = { r_fauve: [0.3, 0.4], r_rat: [0.42, 0.56], r_pick: [0.42, 0.56], r_pick2: [0.42, 0.56], r_belier: [0.7, 0.62], ferrari: [0.6, 0.42], etron: [0.64, 0.34], r_proto: [0.34, 0.5], r_proto2: [0.34, 0.5], r_camion: [0.7, 0.62], r_camion2: [0.7, 0.62] }; // [demi-ecart, hauteur] en metres

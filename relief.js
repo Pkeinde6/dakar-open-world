@@ -30,6 +30,9 @@ if (uRlfK.x > 0.) { vec2 rlfP = rlfXZ(mvPosition.xyz); rlfY = rlfH(rlfP);
   #if defined(RLF_PIED) && defined(USE_INSTANCING)
   { float rlfC = rlfH(instanceMatrix[3].xz); rlfY = transformed.y < .35 ? min(rlfC, rlfY) : rlfC; }
   #endif
+  #if defined(RLF_BLOC) && defined(USE_INSTANCING)
+  rlfY = rlfH(instanceMatrix[3].xz);
+  #endif
   mvPosition.xyz += rlfY * vec3(viewMatrix[1]); gl_Position = projectionMatrix * mvPosition; }
 #endif
 `;

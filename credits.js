@@ -22,7 +22,9 @@ export const CREDITS = [
   ["Negotiator '80 Cop Cruiser - Low poly model", "Daniel Zhabotinsky", "https://sketchfab.com/3d-models/negotiator-80-cop-cruiser-low-poly-model-945fd09f513f4d1ab19b6388a7ea7323", "BY"],
   ["Taxi senegal", "gamehubgamehubsenegal", "https://sketchfab.com/3d-models/taxi-senegal-abb486478e344e59932ee2607c8a5224", "BY"],
   ["tricycle moto", "gamehubgamehubsenegal", "https://sketchfab.com/3d-models/tricycle-moto-5306acb684054500b4ff02ca6d953625", "BY"],
-  ["Microsoft Rocketbox (les passants)", "Microsoft", "https://github.com/microsoft/Microsoft-Rocketbox", "MIT"],
+  ["Cyberpunk Rifle (recolore, viseur ajoute)", "DJMaesen", "https://sketchfab.com/3d-models/cyberpunk-rifle-773a8309529a450cbd43cd311dcef69b", "BY"],
+  ["CyberPunk Character (tenue du heros, recoloree)", "Aleksei Presnyakov", "https://sketchfab.com/3d-models/bd161bb708a941f0b436c2e95eafc755", "BY"],
+  ["Microsoft Rocketbox (les passants, visage et mouvements du heros)", "Microsoft", "https://github.com/microsoft/Microsoft-Rocketbox", "MIT"],
   ["Red motorcycle (Jakarta)", "Chenzoss", "https://sketchfab.com/3d-models/94cbc0051ad6490b94a99ad4e047a9eb", "BY"],
   ["Pulsar 135 LS", "e-restrepo1114", "https://sketchfab.com/3d-models/36d04d99171e4d59b540c25d8650dbd5", "BY"],
 ];

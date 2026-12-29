@@ -9,7 +9,7 @@ const CORPS = 0.32, PRES = 24, LOIN = 150, RENVERSE = 5.5, BLESSE = 8.5, TUE = 1
 const rnd = (a, b) => a + Math.random() * (b - a), lim = (v, a, b) => Math.min(b, Math.max(a, v)), ecart = (a, b) => Math.atan2(Math.sin(b - a), Math.cos(b - a));
 
 const TISSU = /* glsl */`
-uniform sampler2D relief; uniform float clarte_tissu; uniform float mains; varying vec3 vTissu; varying vec3 vSecond; varying float vMotif;
+uniform sampler2D relief; uniform float clarte_tissu; uniform float mains; uniform float haut; uniform float satin; uniform float uFond; varying vec3 vTissu; varying vec3 vSecond; varying float vMotif;
 float dessin(vec2 q) { if (vMotif < 0.5) return 0.0; float fin = max(fwidth(q.x), fwidth(q.y)); vec2 c = fract(q) - 0.5; float d;
   if (vMotif < 1.5) { vec2 e = abs(c); d = min(abs(e.x + e.y - 0.36) - 0.05, length(c) - 0.12); }
   else if (vMotif < 2.5) { float r = length(c), a = atan(c.y, c.x); d = max(min(abs(r - 0.40) - 0.035, r - 0.17 - 0.07 * cos(a * 8.0)), 0.06 - r); }
@@ -46,14 +46,15 @@ export function creerGens({ THREE, scene, camera, nombre = 70, ombres = true, mo
   const M = [], L = [], libres = [], textures = new THREE.TextureLoader(), half = THREE.DataUtils.toHalfFloat, blanc = new THREE.Matrix4(), W = new THREE.Vector3(); let moi = null, pret = false, tour = 0;
   const image = (n, srgb) => textures.loadAsync(DOSSIER + n + '.webp' + V).then(t => { t.flipY = false; t.anisotropy = 4; if (srgb) t.colorSpace = THREE.SRGBColorSpace; return t; });
   // ---- matiere : peau et tissus, avec ou sans mouvements
+  const HEROS = QUI.length, fond = { value: 0.1 }; // fond : lumiere rendue par la rue, sans elle les visages sont trop sombres
   function habiller(q, t, r, G) {
-    const m = new THREE.MeshStandardMaterial({ map: t, side: THREE.DoubleSide, alphaTest: 0.45, roughness: 0.9, metalness: 0 }), k = QUI.indexOf(q), u = { relief: { value: r }, clarte_tissu: { value: CLARTE[k] ?? 0.5 }, mains: { value: q.includes('female') ? 1 : 2 }, poses: { value: G?.P }, normales: { value: G?.N } };
+    const m = new THREE.MeshStandardMaterial({ map: t, side: THREE.DoubleSide, alphaTest: 0.45, roughness: 0.9, metalness: 0 }), k = QUI.indexOf(q), u = { relief: { value: r }, clarte_tissu: { value: CLARTE[k] ?? 0.5 }, mains: { value: q.includes('female') ? 1 : 2 }, haut: { value: t.image.height < t.image.width ? 2 : 1 }, satin: { value: q === 'heros' ? 0.38 : 0 }, uFond: fond, poses: { value: G?.P }, normales: { value: G?.N } };
     if (G) m.defines = { ...m.defines, RLF_PIED: 1 };
     m.customProgramCacheKey = () => 'gens' + !!G;
     m.onBeforeCompile = (s) => { Object.assign(s.uniforms, u); const T = 'int z = int(aPose.z + 0.5); vTissu = bazin(z % 8); vSecond = accord(z % 8); vMotif = float((z / 8) % 4);';
       s.vertexShader = HABITS + (G ? POSES : '') + s.vertexShader.replace('#include <beginnormal_vertex>', G ? `${T} vec3 pP = lire(poses, aPose.x), pN = lire(normales, aPose.x); if (aPose.w > 0.004) { pP = mix(pP, lire(poses, aPose.y), aPose.w); pN = mix(pN, lire(normales, aPose.y), aPose.w); } vec3 objectNormal = normalize(pN * 2.0 - 1.0);` : 'vTissu = vSecond = vec3(0.0); vMotif = 0.0; vec3 objectNormal = normal;').replace('#include <begin_vertex>', G ? 'vec3 transformed = pP;' : 'vec3 transformed = position;');
-      s.fragmentShader = s.fragmentShader.replace('#include <map_pars_fragment>', '#include <map_pars_fragment>\n' + TISSU).replace('#include <map_fragment>', 'float gPeau, gBrille, gLustre; diffuseColor *= habit(texture2D(map, vMapUv), vMapUv, gPeau, gBrille);')
-        .replace('#include <normal_fragment_maps>', 'normal = plis(vMapUv, -vViewPosition, normal, gLustre);').replace('#include <roughnessmap_fragment>', 'float roughnessFactor = mix(clamp(0.92 - gBrille * 0.45, 0.35, 0.95), 0.52, gPeau);'); };
+      s.fragmentShader = s.fragmentShader.replace('#include <map_pars_fragment>', '#include <map_pars_fragment>\n' + TISSU).replace('#include <map_fragment>', 'float gPeau, gBrille, gLustre; diffuseColor *= habit(texture2D(map, vMapUv * vec2(1.0, haut)), vMapUv, gPeau, gBrille);').replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance += diffuseColor.rgb * uFond * (1.0 + 0.6 * gPeau);')
+        .replace('#include <normal_fragment_maps>', 'normal = plis(vMapUv, -vViewPosition, normal, gLustre);').replace('#include <roughnessmap_fragment>', 'float roughnessFactor = mix(clamp(0.92 - gBrille * 0.45 - satin, 0.35, 0.95), 0.52, gPeau);'); };
     return m;
   }
   const profondeur = (G) => { const m = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, side: THREE.DoubleSide }); m.defines = { RLF_PIED: 1 }; m.customProgramCacheKey = () => 'gensOmbre';
@@ -68,12 +69,15 @@ export function creerGens({ THREE, scene, camera, nombre = 70, ombres = true, mo
     g.setAttribute('position', new THREE.BufferAttribute(base, 3)); g.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); g.setAttribute('uv', new THREE.BufferAttribute(U.slice(), 2)); g.setIndex(new THREE.BufferAttribute(I.slice(), 1));
     return { g, P: T(P, THREE.HalfFloatType), N: T(N, THREE.UnsignedByteType), pas: j.pas };
   }
-  const tenues = {}; const tenue = (q) => tenues[q] ||= Promise.all([image(q, true), image(q + '_relief')]);
+  const tenues = {}; const tenue = (q) => tenues[q] ||= monde.net || q === 'heros' ? Promise.all([image(q + '_net', true), image(q + '_net_relief')]).catch(() => Promise.all([image(q, true), image(q + '_relief')])) : Promise.all([image(q, true), image(q + '_relief')]);
+  let heros = 0; // le heros : memes gestes que male_adult_12, sa combinaison blanche et marine
+  async function vetirHeros(e) { const [t, r] = await tenue('heros'), g = new THREE.BufferGeometry(); for (const n of ['position', 'normal', 'uv']) g.setAttribute(n, e.p.geometry.attributes[n]); g.setIndex(e.p.geometry.index); const pose = new THREE.InstancedBufferAttribute(new Float32Array(8), 4).setUsage(THREE.DynamicDrawUsage); g.setAttribute('aPose', pose);
+    const m = new THREE.InstancedMesh(g, habiller('heros', t, r, e.G), 2); m.frustumCulled = false; m.count = 0; m.castShadow = ombres; m.receiveShadow = true; m.customDepthMaterial = profondeur(e.G); m.name = 'gens_heros'; scene.add(m); M[HEROS] = { ...e, p: m, pP: pose }; heros = HEROS; }
   async function charger1(k) {
     const q = QUI[k], [[t, r], bp, bl] = await Promise.all([tenue(q), octets(DOSSIER + q + '_p.bin.gz' + V), octets(DOSSIER + q + '_l.bin.gz' + V)]), e = { pas: null };
     for (const [n, b, max] of [['p', bp, 24], ['l', bl, 40]]) { const G = lire(b), pose = new THREE.InstancedBufferAttribute(new Float32Array(max * 4), 4).setUsage(THREE.DynamicDrawUsage); G.g.setAttribute('aPose', pose); if (G.pas) e.pas = G.pas;
-      const m = new THREE.InstancedMesh(G.g, habiller(q, t, r, G), max); m.frustumCulled = false; m.count = 0; m.castShadow = ombres && n === 'p'; m.receiveShadow = true; m.customDepthMaterial = profondeur(G); m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); m.name = 'gens_' + q + n; scene.add(m); e[n] = m; e[n + 'P'] = pose; }
-    e.pas ||= [1.4, 2.4]; if (!Array.isArray(e.pas)) e.pas = Object.values(e.pas); M[k] = e; for (let i = 0; i < POIDS[k]; i++) libres.push(k); pret = true;
+      const m = new THREE.InstancedMesh(G.g, habiller(q, t, r, G), max); m.frustumCulled = false; m.count = 0; m.castShadow = ombres && n === 'p'; m.receiveShadow = true; m.customDepthMaterial = profondeur(G); m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); m.name = 'gens_' + q + n; scene.add(m); e[n] = m; e[n + 'P'] = pose; if (n === 'p') e.G = G; }
+    e.pas ||= [1.4, 2.4]; if (!Array.isArray(e.pas)) e.pas = Object.values(e.pas); M[k] = e; for (let i = 0; i < POIDS[k]; i++) libres.push(k); pret = true; if (!k) try { await vetirHeros(e); } catch (err) { console.warn('tenue du heros', err); }
   }
   async function charger() { for (const k of [0, 8, 2, 1, 5, 6, 3, 9, 7, 4]) try { await charger1(k); await new Promise(r => setTimeout(r, 60)); } catch (e) { console.warn('personnage', QUI[k], e); } return M.filter(Boolean).length; }
   // quelqu un d assis ou a moto : simple maillage, origine aux hanches
@@ -172,12 +176,12 @@ export function creerGens({ THREE, scene, camera, nombre = 70, ombres = true, mo
     for (const e of M) if (e) for (const n of 'pl') { e[n].visible = e[n].count > 0; if (e[n].count) { e[n].instanceMatrix.needsUpdate = true; e[n + 'P'].needsUpdate = true; } }
   }
   function maj(dt, taux = 1) {
-    if (!pret) return; dt = Math.min(dt, 0.05); tour++; caisses(); if (tour % 12 === 1) peupler(taux);
+    if (!pret) return; dt = Math.min(dt, 0.05); tour++; caisses(); fond.value = monde.nuit?.() ? 0.02 : 0.1; if (tour % 12 === 1) peupler(taux);
     grille.clear(); for (const p of moi ? [...L, moi] : L) { const k = cle(p.x, p.z), g = grille.get(k); if (g) g.push(p); else grille.set(k, [p]); }
     const J = monde.joueur(); for (let i = 0; i < L.length; i++) { const p = L[i], d = Math.abs(p.x - J.x) + Math.abs(p.z - J.z); if (d > 70) { if ((i + tour) % 3) continue; avancer(p, dt * 3); } else avancer(p, dt); if (d < 70 ? (i + tour) % 4 === 0 : true) p.y = monde.sol(p.x, p.z); }
     dessiner();
   }
-  return { charger, maj, assis, descendre, bouger, passer, allure, tourner, frapper, chute, renverser, naitre, libre, dedans, bilan, DEBOUT, TOMBE, L, get pret() { return pret; }, get moi() { return moi; }, set moi(p) { moi = p; }, vider() { L.length = 0; }, surLaRoute: () => L.filter(p => p.mode < TOMBE ? monde.chaussee(p.x, p.z) : true) };
+  return { charger, maj, assis, descendre, bouger, passer, allure, tourner, frapper, chute, renverser, naitre, libre, dedans, bilan, DEBOUT, TOMBE, L, voitures: () => monde.vehicules(), get pret() { return pret; }, get heros() { return heros; }, get moi() { return moi; }, set moi(p) { moi = p; }, vider() { L.length = 0; }, surLaRoute: () => L.filter(p => p.mode < TOMBE ? monde.chaussee(p.x, p.z) : true) };
 }
 
 // ---- motos : Jakarta de Chenzoss, moto de e-restrepo1114 (CC BY), avec conducteur et passager

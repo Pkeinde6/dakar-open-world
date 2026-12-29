@@ -11,7 +11,7 @@
 // poussiere, traces, flammes).
 
 import { poserLivree } from './livrees.js?v=1';
-import { UREF } from './reflets.js?v=9';
+import { UREF } from './reflets.js?v=12';
 const SABLE = 'vec3(.56,.37,.21)';
 
 // Accroche du GLSL apres un #include du shader standard ; l'include reste en place, donc les accroches se cumulent.
@@ -45,7 +45,7 @@ function textureBruit(THREE) {
   t.generateMipmaps = true; t.needsUpdate = true; return t;
 }
 
-import { relever } from './relief.js?v=8';
+import { relever } from './relief.js?v=9';
 export function appliquerRealisme(ctx) {
   const { THREE, renderer, scene, sun, sunDir, qualite = 0, roadMat, sideMat, bldMat, markMat, ground, MODELS = {} } = ctx;
   const SOL = ctx.hauteurSol ?? 0.02, effets = [], sans = new Set(ctx.sans || []);

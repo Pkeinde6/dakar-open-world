@@ -25,17 +25,17 @@ function neuve(o, murs, face, et, R, poser) {
   }
 }
 
-export function creerKit({ relief, nuit, pluie }) {
+export function creerKit({ relief, nuit, pluie, sombre = { value: 0 } }) {
   const P = new Map(), MAT = [], LOIN = [], DE = new Map(), uKit = { value: new THREE.Vector4(1e9, 1e9, RAYON, 0) }, quartiers = new Map(), lots = [], FIN = 170; let pret = false, dx = 1e9, dz = 1e9, sale = true;
   const groupe = new THREE.Group(), IM = new Map();
 
   function matieres(src, k) {
     const faire = (pres) => { const m = src.clone(); m.vertexColors = true; m.metalness = 0; m.metalnessMap = null; m.defines = { ...m.defines, SANS_RELIEF: 1 }; // hauteurs deja absolues
-      m.onBeforeCompile = (sh) => { sh.uniforms.uKit = uKit; sh.uniforms.uNuit = nuit; sh.uniforms.uPluie = pluie;
+      m.onBeforeCompile = (sh) => { sh.uniforms.uKit = uKit; sh.uniforms.uNuit = nuit; sh.uniforms.uPluie = pluie; sh.uniforms.uSombre = sombre;
         sh.vertexShader = (pres ? 'attribute vec3 iMur, iFer; attribute float iGraine;' : 'attribute vec3 centre;') + ' uniform vec4 uKit; varying float vGr;\n' + sh.vertexShader.replace('#include <color_vertex>', pres ? 'vColor = vec4(color.rgb * (color.a > .75 ? iMur : color.a > .25 ? iFer : vec3(1.)), 1.); vGr = iGraine;' : 'vColor.rgb = color.rgb; vGr = centre.z;');
         if (!pres) sh.vertexShader = sh.vertexShader.replace('#include <fog_vertex>', '#include <fog_vertex>\nif (distance(centre.xy, uKit.xy) < uKit.z) gl_Position = vec4(2., 2., 2., 1.); // remplacee par ses pieces detaillees');
         if (pres) sh.vertexShader = 'varying vec4 vSol;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvSol = vec4((instanceMatrix * vec4(position, 1.)).xyz, position.y); vSol.xz = mod(vSol.xz, 512.);');
-        sh.fragmentShader = (pres ? 'varying vec4 vSol; float hK(vec2 p) { p = fract(p * vec2(.1031, .1030)); p += dot(p, p.yx + 33.33); return fract((p.x + p.y) * p.x * 43.7); } float bruitK(vec2 p) { vec2 i = floor(p), f = fract(p); f *= f * (3. - 2. * f); return mix(mix(hK(i), hK(i + vec2(1., 0.)), f.x), mix(hK(i + vec2(0., 1.)), hK(i + 1.), f.x), f.y); }\n' : '') + 'uniform float uNuit, uPluie; varying float vGr;\n' + sh.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.a = 1.; diffuseColor.rgb *= 1. - .3 * uPluie;' + (pres ? `
+        sh.fragmentShader = (pres ? 'varying vec4 vSol; float hK(vec2 p) { p = fract(p * vec2(.1031, .1030)); p += dot(p, p.yx + 33.33); return fract((p.x + p.y) * p.x * 43.7); } float bruitK(vec2 p) { vec2 i = floor(p), f = fract(p); f *= f * (3. - 2. * f); return mix(mix(hK(i), hK(i + vec2(1., 0.)), f.x), mix(hK(i + vec2(0., 1.)), hK(i + 1.), f.x), f.y); }\n' : '') + 'uniform float uNuit, uPluie, uSombre; varying float vGr;\n' + sh.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.a = 1.; diffuseColor.rgb *= 1. - .3 * uPluie; diffuseColor.rgb *= mix(1., ' + (pres ? 'mix(.5, .84, smoothstep(0., 18., vSol.y))' : '.66') + ', uSombre);' + (pres ? `
           { vec2 q = vec2(vSol.x + vSol.z, vSol.y); float gr = bruitK(q * vec2(.55, .4)) * .6 + bruitK(q * vec2(2.3, .5)) * .4; // taches larges et coulures : aucune facade parfaitement unie
             diffuseColor.rgb *= mix(.9, 1.05, gr); if (vGr > 32.) { float pied = exp(-max(vSol.w, 0.) * 2.2); diffuseColor.rgb *= 1. - .34 * pied; diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.34, .25, .16), pied * smoothstep(.3, .8, gr) * .45); } }` : ''))
           .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>

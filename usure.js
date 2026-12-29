@@ -18,11 +18,12 @@ function bruit(THREE) {
 }
 
 export function creerUsure({ THREE, canvasTex, surfaceY, sunDir, detail = false }) { const SOL = detail ? (a) => a : () => '', uFis = detail ? { value: fissures(THREE) } : null; // detail : fissures fines, dalles de trottoir, bordures ecaillees
+  const sombre = { value: 0 };
   const U = { value: bruit(THREE) }, uNid = { value: tableNids(THREE) }, jour = { value: 1 }, nuit = { value: 0 }, tps = { value: 0 }, pluie = { value: 0 }, ondes = { value: Array.from({ length: 8 }, () => new THREE.Vector4(0, 0, -99, 0)) }; let iOnde = 0;
   function chainer(mat, nom, code, fin = null, lueur = null) {
     if (!mat || mat.userData.usure) return; const ancien = mat.onBeforeCompile, cle = mat.customProgramCacheKey(); mat.userData.usure = nom;
     mat.onBeforeCompile = function (sh, r) {
-      ancien.call(this, sh, r); sh.uniforms.uUs = U; sh.uniforms.uNid = uNid; sh.uniforms.uTps = tps; sh.uniforms.uPluie = pluie; sh.uniforms.uOnde = ondes; if (uFis) sh.uniforms.uFis = uFis;
+      ancien.call(this, sh, r); sh.uniforms.uUs = U; sh.uniforms.uNid = uNid; sh.uniforms.uTps = tps; sh.uniforms.uSombre = sombre; sh.uniforms.uPluie = pluie; sh.uniforms.uOnde = ondes; if (uFis) sh.uniforms.uFis = uFis; if (nom === 'route') { sh.uniforms.uRu = uRu; sh.uniforms.uRr = uRr; }
       sh.vertexShader = 'uniform sampler2D uNid; varying vec3 vUs, vUsN; varying vec2 vEt;\n' + ETAT_GLSL + apres(sh.vertexShader, 'project_vertex', `{ vec4 q = vec4(transformed, 1.); vec3 n = normal; float sl = clamp(length(normal) * 2. - 1., 0., 1.); // la longueur de la normale porte la salete de l'immeuble
         #ifdef USE_INSTANCING
           q = instanceMatrix * q; n = mat3(instanceMatrix) * n; { float hs = fract(sin(dot(floor(instanceMatrix[3].xz), vec2(12.9898, 78.233))) * 43758.5); sl = hs < .46 ? .0 : hs < .76 ? .4 : 1.; }
@@ -30,10 +31,11 @@ export function creerUsure({ THREE, canvasTex, surfaceY, sunDir, detail = false 
         vUs = (modelMatrix * q).xyz; vUsN = mat3(modelMatrix) * n; vEt = vec2(etatRue(vUs.xz), sl); }`);
       let f = apres(sh.fragmentShader, 'color_fragment', code); if (fin) f = avant(f, 'normal_fragment_maps', fin); if (lueur) { sh.uniforms.uJour = jour; f = 'uniform float uJour;\n' + avant(f, 'lights_physical_fragment', lueur); }
       sh.uniforms.uNuit = nuit; if (nom !== 'marquage') f = avant(f, 'opaque_fragment', LAMPES);
-      sh.fragmentShader = SOL('uniform sampler2D uFis;\n') + 'uniform float uNuit, uTps, uPluie; uniform vec4 uOnde[8]; uniform sampler2D uUs, uNid; varying vec3 vUs, vUsN; varying vec2 vEt; const vec3 US_SABLE = vec3(.56, .43, .29);\n' + f;
+      sh.fragmentShader = SOL('uniform sampler2D uFis;\n') + (nom === 'route' ? 'uniform sampler2D uRu, uRr;\n' : '') + 'uniform float uNuit, uTps, uPluie, uSombre; uniform vec4 uOnde[8]; uniform sampler2D uUs, uNid; varying vec3 vUs, vUsN; varying vec2 vEt; \n#define US_SABLE mix(vec3(.56, .43, .29), vec3(.25, .245, .238), uSombre)\n' + f;
     };
     mat.customProgramCacheKey = () => `${cle}|us-${nom}`; mat.needsUpdate = true;
   }
+  const charge = n => { const t = new THREE.TextureLoader().load(`textures/cite_${n}.webp`); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; return { value: t }; }, uRu = charge('route_usee'), uRr = charge('route_rep');
   const LAMPES = `if (uNuit > 0.) { float lY = max(vUs.y, 0.), lU = abs(normalize(vUsN).y), lB = texture2D(uUs, vUs.xz / 74.).r; float lL = lU > .6 ? .1 * step(lY, 2.) + .02 : (.42 * exp(-lY * .17) + .035) * mix(.45, 1.5, smoothstep(.38, .62, lB)); outgoingLight += diffuseColor.rgb * vec3(1., .6, .3) * lL * uNuit; }`;
   // paves de beton : rangs decales, joints de sable, paves manquants, bande rouge ; vColor porte la direction de la rue
   const pave = `vec2 pavN = vec2(0.); if (vColor.r > 5.) { vec2 dp = normalize(vColor.rg - 10.), q0 = vec2(dot(vUs.xz, dp), dot(vUs.xz, vec2(-dp.y, dp.x))), q = q0 / vec2(.3, .16); q.x += .5 * mod(floor(q.y), 2.); vec2 ce = mod(floor(q), 512.), f = fract(q), bo = min(f, 1. - f) * vec2(.3, .16); float h = fract(sin(dot(ce, vec2(12.9898, 78.233))) * 43758.5), h2 = fract(h * 91.7), net = 1. - smoothstep(.25, .9, max(fwidth(q0.x), fwidth(q0.y)) / .16);
@@ -68,11 +70,17 @@ export function creerUsure({ THREE, canvasTex, surfaceY, sunDir, detail = false 
       diffuseColor.rgb = mix(diffuseColor.rgb, mix(vec3(.045, .042, .034), vec3(.12, .1, .07), smoothstep(.5, .74, nidQ)), flaque); // eau trouble, plus claire au bord
       if (flaque > .01 && uNuit < .5) { vec2 pc = vUs.xz * .62 + onde * .8; float k1 = texture2D(uUs, pc + uTps * vec2(.021, .013)).g, k2 = texture2D(uUs, pc.yx * 1.13 - uTps * vec2(.017, .024)).g; float ca = pow(1. - min(1., abs(k1 - k2) * 7.), 5.); diffuseColor.rgb += vec3(.3, .27, .19) * ca * smoothstep(.34, .7, nidQ) * flaque * smoothstep(14., 4., length(cameraPosition - vUs)); } // lumiere au fond, la ou l'eau est mince
       paroi = max(paroi, smoothstep(.55, .85, nidQ) * (1. - smoothstep(.88, .98, nidQ)) * (1. - flaque)); }
+    if (uSombre > .5 && trou < .5) { // enrobe de la version Godot : plaques arrachees, rapiecages, grain ; casse par des zones pour que la trame ne se voie pas
+      float dR = length(cameraPosition - vUs), pR = 1. - smoothstep(35., 120., dR); vec2 pr = mat2(.94, .34, -.34, .94) * vUs.xz; vec3 u1 = texture2D(uRu, pr / 9.3).rgb, u2 = texture2D(uRr, pr / 15.7 + .23).rgb;
+      float zu = smoothstep(.44, .56, texture2D(uUs, vUs.zx / 71. + .17).g), zr = smoothstep(.42, .52, texture2D(uUs, vUs.xz / 83. + .61).r); vec3 m1 = mix(vec3(.5, .5, .431), u1, zu), m2 = mix(vec3(.5, .5, .431), u2, zr);
+      float k1 = clamp(m1.b / .431, .4, 1.8), k2 = clamp(m2.b / .431, .25, 1.7); diffuseColor.rgb *= pow(k1, 1.7) * pow(k2, 1.8) * mix(.86, 1.14, c.a); fisN += ((m1.rg - .5) * 3. + (m2.rg - .5) * 2.4) * pR; }
+    if (uSombre > .5 && trou < .5) { vec2 dq = (texture2D(uUs, vUs.xz / 9.).rg - .5) * 1.6; vec4 g1 = texture2D(uUs, (vUs.xz + dq) / 53. + .13), g2 = texture2D(uUs, (vUs.zx + dq) / 17.3 + .29); float n1 = g1.g * .55 + g2.r * .45, fl = smoothstep(.572, .584, n1), hum = smoothstep(.50, .575, n1), sec = smoothstep(.5, .36, n1); // flaques nettes, enrobe humide autour, le reste seche au soleil
+      diffuseColor.rgb *= mix(vec3(1.), vec3(1.12, 1.08, 1.0), sec) * mix(1., .42, hum); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.022, .021, .021), fl * .9); usP *= 1. - hum; vec4 w1 = texture2D(uUs, vUs.xz / 1.7 + uTps * vec2(.021, .013)); onde += (w1.rg - .5) * .03 * fl; flaque = max(flaque, max(fl, .16 + hum * .3)); }
     if (uPluie > .01) { float film = (.42 + .5 * smoothstep(.4, .6, b.r * .6 + a.g * .4)) * (1. - trou) * uPluie; diffuseColor.rgb *= 1. - .78 * uPluie; usP *= 1. - .8 * uPluie; // averse : un film d'eau sur toute la chaussee, plus epais dans les creux
       vec4 g1 = texture2D(uUs, vUs.xz / 1.1 + uTps * vec2(.21, .37)), g2 = texture2D(uUs, vUs.zx / .9 - uTps * vec2(.33, .19)); onde += (vec2(g1.g, g2.g) - .5) * .11 * pres * uPluie; flaque = max(flaque, film); } }`;
   const bosses = `${SOL('if (fisN != vec2(0.)) normal = normalize(normal + mat3(viewMatrix) * vec3(fisN.x, 0., fisN.y) * .45 * (1. - flaque)); ')}if (vColor.r > 5.) normal = normalize(normal + mat3(viewMatrix) * vec3(pavN.x, 0., pavN.y)); if (nidQ < 1.4 || paroi > 0. || flaque > 0.) { vec3 haut = normalize(mat3(viewMatrix) * vec3(0., 1., 0.)); normal = normalize(mix(normal, normalize(haut + mat3(viewMatrix) * vec3(onde.x, 0., onde.y) * .5), flaque)); normal = normalize(normal - mat3(viewMatrix) * vec3(nidD.x, 0., nidD.y) * paroi * 1.1 * step(nidQ, 1.4));
       roughnessFactor = mix(mix(roughnessFactor, .42, nidE * (1. - smoothstep(.76, 1.15, nidQ))), .05, flaque); }`; // l'eau est lisse et plate, les parois prennent la lumiere
-  const marquage = NID_GLSL + `if (nidQ < .93) discard; ${SOL('if (texture2D(uFis, vUs.xz / 11.7).r * vEt.x > .42) discard; diffuseColor.rgb *= mix(1., .62, smoothstep(.5, .72, texture2D(uUs, vUs.xz / 5.7).g) * (.3 + .7 * vEt.x)); ')}{ vec4 c = texture2D(uUs, vUs.xz / 3.1), a = texture2D(uUs, vUs.zx / 17.); if (c.g * .6 + a.g * .4 > .9 - .29 * vEt.x) discard; diffuseColor.rgb *= mix(1., mix(.72, 1., a.r), .3 + .7 * vEt.x); }`; // peinture mangee
+  const marquage = NID_GLSL + `if (nidQ < .93) discard; ${SOL('if (texture2D(uFis, vUs.xz / 11.7).r * vEt.x > .42) discard; diffuseColor.rgb *= mix(1., .62, smoothstep(.5, .72, texture2D(uUs, vUs.xz / 5.7).g) * (.3 + .7 * vEt.x)); ')}{ vec4 c = texture2D(uUs, vUs.xz / 3.1), a = texture2D(uUs, vUs.zx / 17.); if (c.g * .6 + a.g * .4 > .9 - .29 * vEt.x) discard; diffuseColor.rgb *= mix(1., mix(.72, 1., a.r), .3 + .7 * vEt.x); if (uSombre > .5) { vec4 q = texture2D(uUs, vUs.xz / 1.3), q2 = texture2D(uUs, vUs.zx / 7.3 + .2); if (q.a * .45 + q.g * .2 + q2.g * .35 > .62 + .0 * a.g) discard; diffuseColor.rgb *= mix(vec3(.50, .49, .46), vec3(.92, .90, .84), smoothstep(.35, .6, c.a * .5 + q2.r * .5)); } }`; // peinture mangee
   const trottoir = `${SOL(`vec2 dalN = vec2(0.); bool dalle = false;
     #if defined(USE_COLOR) && defined(USE_MAP)
     dalle = vColor.g > 3. && vColor.r < 5.;
@@ -114,14 +122,16 @@ export function creerUsure({ THREE, canvasTex, surfaceY, sunDir, detail = false 
       float ec = smoothstep(.635, .665, c.g * .5 + a.g * .5 + .12 * exp(-y * .45)) * smoothstep(.42, .6, a.r + .25 * exp(-y * .4)); vec3 ciment = vec3(.4, .385, .36) * mix(.8, 1.12, c.a); // enduit a nu
       diffuseColor.rgb = mix(diffuseColor.rgb, ciment, ec * S * ${(0.62 * k).toFixed(2)}); diffuseColor.rgb *= 1. - c.b * .4 * smoothstep(.45, .6, a.r) * S * ${k.toFixed(2)};
       float pied = 1. - smoothstep(.15, 1.25, y + (c.g - .5) * 1.3 + (b.r - .5) * .9); diffuseColor.rgb = mix(diffuseColor.rgb, US_SABLE * mix(.7, .95, c.a), pied * (.1 + .52 * S));
-      diffuseColor.rgb *= 1. - .3 * exp(-y * 3.2);
+      diffuseColor.rgb *= 1. - .3 * exp(-y * 3.2); diffuseColor.rgb *= mix(1., mix(.46, .84, smoothstep(0., 18., y)), uSombre); // rue encaissee : le bas des facades recoit moins de ciel
     } else if (n.y > .6) { vec4 a = texture2D(uUs, vUs.xz / 9.); diffuseColor.rgb = mix(diffuseColor.rgb * mix(.72, 1.02, a.g), US_SABLE, smoothstep(.45, .7, a.r) * .45); } }`;
   const planN = SOL('if (dalle) { vec3 hD = normalize(mat3(viewMatrix) * vec3(0., 1., 0.)); normal = normalize(mix(normal, hD, .9) + mat3(viewMatrix) * vec3(dalN.x, 0., dalN.y)); }'); // les joints des paves scannes n'ont rien a faire sur une dalle
   const beton = `{ vec3 bn = normalize(vUsN); vec2 bp = abs(bn.y) > .6 ? vUs.xz : vec2(dot(vUs.xz, normalize(vec2(bn.z, -bn.x) + 1e-4)), vUs.y); vec4 a = texture2D(uUs, bp / 7.7), c = texture2D(uUs, bp.yx / 1.3); float E = vEt.x; diffuseColor.rgb *= mix(1., mix(.66, 1.04, smoothstep(.3, .65, a.g)), .2 + .8 * E); // bordures : peinture mangee, gomme, sable
       diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.33, .32, .3) * mix(.8, 1.15, c.a), smoothstep(.54, .62, c.g * .6 + a.r * .4) * .78 * (.1 + .9 * E));
       diffuseColor.rgb = mix(diffuseColor.rgb, US_SABLE, smoothstep(.45, .68, a.r) * .4 * (.1 + .9 * E));
       ${SOL('{ vec4 d = texture2D(uUs, bp / .9), g = texture2D(uUs, bp.yx / 3.1); float ec = smoothstep(.5, .55, d.g * .55 + g.g * .45); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.36, .345, .32) * mix(.8, 1.15, c.a), ec * .85 * (.35 + .65 * E)); if (abs(bn.y) < .5) diffuseColor.rgb *= mix(.45, 1., smoothstep(-.02, .12, vUs.y - .16)); }')} }`; // ecailles franches, pied noirci
-  const sol = `{ vec4 a = texture2D(uUs, vUs.xz / 43.), b = texture2D(uUs, vUs.zx / 5.9); float pres = 1. - smoothstep(15., 60., length(cameraPosition - vUs)); diffuseColor.rgb *= vec3(1.5, 1.34, 1.1) * mix(.82, 1.12, a.g) * mix(.93, 1.05, b.g); // sable ocre, lisible aussi au crepuscule
+  const sol = `if (uSombre > .5) { vec2 ce = vec2(2.4, 1.2), q0 = vUs.xz / ce; q0.x += .5 * mod(floor(q0.y), 2.); vec2 id = floor(q0), q = fract(q0) * ce, bo = min(q, ce - q); float w = max(fwidth(vUs.x), fwidth(vUs.z)), net = 1. - smoothstep(.08, .5, w), h = fract(sin(dot(mod(id, 512.), vec2(12.9898, 78.233))) * 43758.5), jo = (1. - smoothstep(.008, .02 + w, min(bo.x, bo.y))) * net; vec4 a = texture2D(uUs, vUs.xz / 17.), c = texture2D(uUs, vUs.zx / 2.1);
+      diffuseColor.rgb = vec3(.235, .222, .20) * mix(1., mix(.82, 1.12, h), net) * mix(.8, 1.1, a.g) * mix(.88, 1.06, c.a) * (1. - .55 * jo) * (1. - .35 * smoothstep(.55, .7, a.r)); } // grandes dalles partout : plus de sable en ville
+    else { vec4 a = texture2D(uUs, vUs.xz / 43.), b = texture2D(uUs, vUs.zx / 5.9); float pres = 1. - smoothstep(15., 60., length(cameraPosition - vUs)); diffuseColor.rgb *= vec3(1.5, 1.34, 1.1) * mix(.82, 1.12, a.g) * mix(.93, 1.05, b.g); // sable ocre, lisible aussi au crepuscule
       diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.38, .31, .22), smoothstep(.56, .74, a.r * .6 + b.r * .4) * .45);
       diffuseColor.rgb = mix(diffuseColor.rgb, b.r > .5 ? vec3(.68, .68, .66) : vec3(.12, .13, .15), step(.95, b.a) * smoothstep(.5, .6, a.r) * .7 * pres); }`; // debris fins
   const feuille = `{ vec4 a = texture2D(uUs, vUs.xz / 9. + vUs.y * .11); float g = dot(diffuseColor.rgb, vec3(.3, .59, .11)), h = clamp(normalize(vUsN).y * .5 + .5, 0., 1.);
@@ -194,7 +204,7 @@ export function creerUsure({ THREE, canvasTex, surfaceY, sunDir, detail = false 
       for (const m of r) chainer(m, 'route', route, 'roughnessFactor = mix(roughnessFactor, 1., usP * .8);' + SOL(' roughnessFactor *= 1. - .22 * roul;'), bosses); for (const m of t) chainer(m, 'trottoir', trottoir, null, planN || null); for (const m of facades) chainer(m, 'facade', mur(1), vitre, reflet);
       for (const m of murs) chainer(m, 'mur', mur(0.8)); for (const m of objets) chainer(m, 'objet', objet, 'roughnessFactor = mix(roughnessFactor, .3, uPluie * .7);'); for (const m of verre) chainer(m, 'verre', mur(0.3)); for (const m of b) chainer(m, 'beton', beton); for (const m of g) chainer(m, 'sol', sol); for (const m of feuilles) chainer(m, 'feuille', feuille);
     },
-    decalques, ombres, volumes, ombreMat, vol, jour, nuit, pluie,
+    sombre, decalques, ombres, volumes, ombreMat, vol, jour, nuit, pluie,
     onde(x, z, t, f) { iOnde = (iOnde + 1) % 8; ondes.value[iOnde].set(x, z, t, f); },
     // place(joueur) rend [x, z] au bord d'une rue proche ; souffles : voitures { x, z, vx, vz }
     maj(dt, temps, joueur, place, souffles) { tps.value = temps;
